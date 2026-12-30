@@ -1,0 +1,766 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Tienda de Figuras Impresas en 3D</title>
+  <style>
+    :root {
+      --bg: #ffffff;
+      --panel: #f7f9f8;
+      --card: #ffffff;
+      --border: #cfd8d3;
+      --text: #0c0f0e;
+      --muted: #4a5952;
+      --neon: #0a7a28;
+      --neon-dim: rgba(10, 122, 40, 0.14);
+      --header-bg: rgba(255, 255, 255, 0.97);
+      --splash-grad: radial-gradient(circle at center, #eef6f0 0%, #ffffff 78%);
+      --stage-bg: #eef2f0;
+    }
+    html[data-theme="dark"] {
+      --bg: #1a1d21;
+      --panel: #121417;
+      --card: #23272e;
+      --border: #343a44;
+      --text: #f1f3f5;
+      --muted: #9aa5b1;
+      --neon: #ff9900;
+      --neon-dim: rgba(255, 153, 0, 0.16);
+      --header-bg: rgba(18, 20, 23, 0.97);
+      --splash-grad: radial-gradient(circle at center, #282c34 0%, #111316 100%);
+      --stage-bg: #2b2b2b;
+    }
+    html[data-theme="caramel"] {
+      --bg: #fbf4ec;
+      --panel: #f3e6d8;
+      --card: #fffaf4;
+      --border: #d8c2aa;
+      --text: #2c1d12;
+      --muted: #6e523d;
+      --neon: #8c4a18;
+      --neon-dim: rgba(140, 74, 24, 0.14);
+      --header-bg: rgba(251, 244, 236, 0.97);
+      --splash-grad: radial-gradient(circle at center, #f0dec9 0%, #fbf4ec 78%);
+      --stage-bg: #efe3d5;
+    }
+    html[data-theme="map"] {
+      --bg: #f8f0c8;
+      --panel: #efe3a8;
+      --card: #fdf8df;
+      --border: #cfc07c;
+      --text: #2b2410;
+      --muted: #685b2c;
+      --neon: #2d6a3e;
+      --neon-dim: rgba(45, 106, 62, 0.14);
+      --header-bg: rgba(248, 240, 200, 0.97);
+      --splash-grad: radial-gradient(circle at center, #ece09f 0%, #f8f0c8 78%);
+      --stage-bg: #ebe0ad;
+    }
+    html[data-theme="green"] {
+      --bg: #eaf6ee;
+      --panel: #d7ecd9;
+      --card: #f6fcf7;
+      --border: #a7cfb1;
+      --text: #0f2918;
+      --muted: #396346;
+      --neon: #0f7a32;
+      --neon-dim: rgba(15, 122, 50, 0.15);
+      --header-bg: rgba(234, 246, 238, 0.97);
+      --splash-grad: radial-gradient(circle at center, #cde8d5 0%, #eaf6ee 78%);
+      --stage-bg: #d9ece0;
+    }
+    html[data-theme="sky"] {
+      --bg: #eaf5fc;
+      --panel: #d7eaf7;
+      --card: #f7fbff;
+      --border: #a8cbe4;
+      --text: #0e2436;
+      --muted: #3b5d78;
+      --neon: #0b6fa4;
+      --neon-dim: rgba(11, 111, 164, 0.15);
+      --header-bg: rgba(234, 245, 252, 0.97);
+      --splash-grad: radial-gradient(circle at center, #cde5f5 0%, #eaf5fc 78%);
+      --stage-bg: #dcebf5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    #intro-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: var(--splash-grad);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    #intro-screen.ocultar { opacity: 0; visibility: hidden; pointer-events: none; }
+    .intro-tag { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--neon); margin-bottom: 12px; font-weight: 700; }
+    .intro-title { font-size: clamp(24px, 6vw, 44px); font-weight: 900; line-height: 1.15; color: var(--text); max-width: 720px; }
+    .intro-bar { width: min(260px, 75vw); height: 4px; background: var(--border); border-radius: 999px; overflow: hidden; margin-top: 24px; }
+    .intro-bar > div { height: 100%; width: 100%; background: var(--neon); transform-origin: left center; animation: introProgreso 4s linear forwards; }
+    @keyframes introProgreso { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    .intro-skip { margin-top: 14px; font-size: 12px; color: var(--muted); }
+
+    header {
+      position: sticky; top: 0; z-index: 30;
+      background: var(--header-bg); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .header-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+    .brand { font-size: 15px; font-weight: 800; color: var(--neon); }
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; }
+    select, .btn, .btn-folder {
+      display: inline-flex; align-items: center; gap: 5px;
+      background: var(--card); color: var(--text); border: 1px solid var(--border);
+      border-radius: 6px; padding: 7px 11px; font-size: 12px; font-weight: 600; cursor: pointer; outline: none;
+    }
+    select:focus, .btn:hover, .btn-folder:hover { border-color: var(--neon); background: var(--panel); }
+    .btn-folder { background: var(--neon-dim); border-color: var(--neon); color: var(--neon); }
+    .btn.activo { border-color: var(--neon); background: var(--neon-dim); color: var(--neon); }
+    .master-input {
+      width: 68px;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 2px 6px;
+      font-family: Consolas, monospace;
+      font-size: 12px;
+      text-align: center;
+    }
+    input[type="file"] { display: none; }
+    #estado-carga { font-size: 11px; color: var(--muted); }
+
+    main { max-width: 1100px; margin: 0 auto; padding: 16px 12px 40px; }
+    .grid-3x3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
+    @media (max-width: 520px) { .grid-3x3 { gap: 8px; } }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+      display: flex; flex-direction: column; gap: 8px; cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .card:active { transform: scale(0.98); }
+    .card:hover { border-color: var(--neon); }
+
+    .thumb-box {
+      width: 100%; aspect-ratio: 1 / 1; background: var(--stage-bg); border-radius: 6px;
+      overflow: hidden; display: flex; align-items: center; justify-content: center; position: relative;
+    }
+    .thumb-box img, .thumb-box canvas { width: 100%; height: 100%; object-fit: contain; }
+    .badge {
+      position: absolute; top: 6px; left: 6px; background: var(--panel); border: 1px solid var(--border);
+      color: var(--neon); font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px;
+    }
+    .meta-title { font-size: 13px; font-weight: 600; line-height: 1.25; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meta-price { font-size: 14px; font-weight: 700; color: var(--neon); }
+    .meta-sub { font-size: 11px; color: var(--muted); }
+
+    #modal-visor { display: none; position: fixed; inset: 0; z-index: 100; background: var(--bg); flex-direction: column; }
+    #modal-visor.abierto { display: flex; }
+    .visor-top {
+      background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 12px;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+    }
+    .visor-info { display: flex; flex-direction: column; gap: 2px; }
+    .visor-info strong { font-size: 14px; }
+    .visor-info span { font-size: 12px; color: var(--neon); }
+    .visor-vistas { display: flex; flex-wrap: wrap; gap: 6px; }
+    .visor-stage {
+      flex: 1; position: relative; background: var(--stage-bg);
+      display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none;
+    }
+    #modal-canvas { width: 100%; height: 100%; display: none; }
+    #modal-gif { max-width: 100%; max-height: 100%; object-fit: contain; display: none; transform-origin: center center; }
+    .fallback-msg {
+      position: absolute; bottom: 12px; left: 12px; right: 12px; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 12px; color: var(--text); text-align: center;
+    }
+  </style>
+</head>
+<body>
+
+  <section id="intro-screen" aria-label="Bienvenida">
+    <div class="intro-tag">Catálogo 3D &amp; GIF · Games-Florida</div>
+    <h1 class="intro-title">TIENDA DE FIGURAS IMPRESAS EN 3D</h1>
+    <div class="intro-bar"><div></div></div>
+    <div class="intro-skip">Se cierra en 4s (o toca para entrar)</div>
+  </section>
+
+  <header>
+    <div class="header-top">
+      <div class="brand">TIENDA DE FIGURAS IMPRESAS EN 3D</div>
+      <div class="toolbar">
+        <select id="themeSelect" aria-label="Selector de tema">
+          <option value="dark">Tema: Oscuro</option>
+          <option value="light">Tema: Normal claro</option>
+          <option value="caramel">Tema: Carmelita claro</option>
+          <option value="map">Tema: Amarillo hoja de mapa</option>
+          <option value="green">Tema: Verde</option>
+          <option value="sky">Tema: Azul cielo</option>
+        </select>
+        <button class="btn activo" data-filtro="todos" id="btn-todos">Todos (20)</button>
+        <button class="btn" data-filtro="gif" id="btn-gif">GIF (10)</button>
+        <button class="btn" data-filtro="obj" id="btn-obj">OBJ (10)</button>
+      </div>
+    </div>
+    <div class="toolbar">
+      <label class="btn-folder">📁 Cargar CARPETA_GIF<input type="file" id="folderPickerGif" webkitdirectory directory multiple></label>
+      <label class="btn-folder">📁 Cargar CARPETA_OBJ<input type="file" id="folderPickerObj" webkitdirectory directory multiple></label>
+      <label class="btn">📄 Cargar precios.txt<input type="file" id="priceTxtPicker" accept=".txt,text/plain"></label>
+      <label class="btn" style="gap:6px;">
+        Master 3D %
+        <input type="number" id="masterPctObj" class="master-input" value="0" step="1" min="-90" max="500">
+      </label>
+      <button class="btn" id="btn-round-obj" type="button">Redondeo 3D: OFF</button>
+      <button class="btn" id="btn-master-reset" type="button">0%</button>
+      <button class="btn" id="btn-limpiar" type="button">Limpiar</button>
+    </div>
+    <div id="estado-carga">Buscando manifest.json y precios.txt en Games-Florida...</div>
+  </header>
+
+  <main>
+    <div id="grid" class="grid-3x3"></div>
+  </main>
+
+  <div id="modal-visor">
+    <div class="visor-top">
+      <div class="visor-info">
+        <strong id="v-titulo">Modelo</strong>
+        <span id="v-precio">$0.00</span>
+      </div>
+      <div class="visor-vistas">
+        <button class="btn activo" data-vista="persp">Persp</button>
+        <button class="btn" data-vista="front">Frontal</button>
+        <button class="btn" data-vista="right">Derecha</button>
+        <button class="btn" data-vista="top">Arriba</button>
+        <button class="btn" data-vista="reset">Reset</button>
+        <button class="btn" id="btn-cerrar">Cerrar</button>
+      </div>
+    </div>
+    <div class="visor-stage" id="visor-stage">
+      <canvas id="modal-canvas"></canvas>
+      <img id="modal-gif" alt="Vista GIF">
+      <div class="fallback-msg" id="v-estado">1 dedo: rotar/mover · 2 dedos: zoom</div>
+    </div>
+  </div>
+
+  <script>
+    const RUTA_GIF = './CARPETA_GIF/';
+    const RUTA_OBJ = './CARPETA_OBJ/';
+    const RUTA_PRECIOS = './precios.txt';
+    const THEME_STORAGE_KEY = 'games_florida_tienda_theme_v1';
+    const MASTER_PCT_KEY = 'games_florida_master_pct_obj_v1';
+    const ROUND_OBJ_KEY = 'games_florida_round_obj_v1';
+
+    const themeSelectEl = document.getElementById('themeSelect');
+    const masterPctInput = document.getElementById('masterPctObj');
+    const btnRoundObj = document.getElementById('btn-round-obj');
+    const btnMasterReset = document.getElementById('btn-master-reset');
+
+    function applyTheme(themeName, shouldSave = true) {
+      const allowed = ['light', 'dark', 'caramel', 'map', 'green', 'sky'];
+      const val = allowed.includes(themeName) ? themeName : 'dark';
+      document.documentElement.setAttribute('data-theme', val);
+      if (themeSelectEl) themeSelectEl.value = val;
+      if (shouldSave) {
+        try { localStorage.setItem(THEME_STORAGE_KEY, val); } catch (_) {}
+      }
+    }
+    themeSelectEl.onchange = () => applyTheme(themeSelectEl.value, true);
+    try {
+      const savedTheme = localStorage.getItem(THEME_STORAGE_KEY);
+      if (savedTheme) applyTheme(savedTheme, false);
+    } catch (_) {}
+
+    let masterPctObj = 0;
+    try {
+      const savedPct = Number(localStorage.getItem(MASTER_PCT_KEY));
+      if (Number.isFinite(savedPct)) masterPctObj = savedPct;
+    } catch (_) {}
+    masterPctInput.value = String(masterPctObj);
+
+    let roundObjPrices = false;
+    try {
+      roundObjPrices = localStorage.getItem(ROUND_OBJ_KEY) === '1';
+    } catch (_) {}
+    function syncRoundBtn() {
+      btnRoundObj.textContent = roundObjPrices ? 'Redondeo 3D: ON' : 'Redondeo 3D: OFF';
+      btnRoundObj.classList.toggle('activo', roundObjPrices);
+    }
+    syncRoundBtn();
+
+    const introScreen = document.getElementById('intro-screen');
+    function cerrarIntro() { introScreen.classList.add('ocultar'); }
+    const introTimer = setTimeout(cerrarIntro, 4000);
+    introScreen.addEventListener('click', () => {
+      clearTimeout(introTimer);
+      cerrarIntro();
+    });
+
+    const estadoCarga = document.getElementById('estado-carga');
+
+    const preciosMap = new Map();
+    let precioDefaultGif = '$15.00';
+    let precioDefaultObj = '$25.00';
+
+    function formatearPrecio(raw) {
+      const limpio = String(raw || '').trim();
+      if (!limpio) return '';
+      if (limpio.startsWith('$')) return limpio;
+      const num = Number(limpio.replace(',', '.'));
+      return Number.isFinite(num) ? `$${num.toFixed(2)}` : limpio;
+    }
+
+    function parsearNumeroPrecio(texto) {
+      const n = parseFloat(String(texto || '').replace(/[^0-9.,-]/g, '').replace(',', '.'));
+      return Number.isFinite(n) ? n : 0;
+    }
+
+    function parsearPreciosTxt(texto) {
+      preciosMap.clear();
+      const lineas = String(texto || '').split(/\r?\n/);
+      let count = 0;
+
+      for (const linea of lineas) {
+        const sinComentario = linea.split('#')[0].trim();
+        if (!sinComentario) continue;
+        const sep = sinComentario.includes('=') ? '=' : (sinComentario.includes('|') ? '|' : '');
+        if (!sep) continue;
+        const [claveRaw, valorRaw] = sinComentario.split(sep);
+        const clave = (claveRaw || '').trim().toLowerCase();
+        const precio = formatearPrecio(valorRaw);
+        if (!clave || !precio) continue;
+
+        if (clave === 'default_gif') {
+          precioDefaultGif = precio;
+        } else if (clave === 'default_obj') {
+          precioDefaultObj = precio;
+        } else {
+          preciosMap.set(clave, precio);
+          count++;
+        }
+      }
+      return count;
+    }
+
+    function resolverPrecio(item, precioBase) {
+      const archivoLower = (item.archivo || '').toLowerCase();
+      const baseLower = archivoLower.replace(/\.(gif|obj)$/i, '');
+      if (archivoLower && preciosMap.has(archivoLower)) return preciosMap.get(archivoLower);
+      if (baseLower && preciosMap.has(baseLower)) return preciosMap.get(baseLower);
+      if (item.esLocalSubido) {
+        return item.tipo === 'gif' ? precioDefaultGif : precioDefaultObj;
+      }
+      return precioBase || item.precioBase || item.precio;
+    }
+
+    function aplicarMasterPorciento() {
+      const factor = 1 + (masterPctObj / 100);
+      catalogo.forEach((item) => {
+        if (!item.precioBase) item.precioBase = item.precio;
+        const baseNum = parsearNumeroPrecio(item.precioBase);
+        if (item.tipo === 'obj') {
+          const rawAjustado = Math.max(0, baseNum * factor);
+          const ajustado = roundObjPrices ? Math.round(rawAjustado) : rawAjustado;
+          item.precio = `$${ajustado.toFixed(2)}`;
+        } else {
+          item.precio = item.precioBase;
+        }
+      });
+
+      if (itemActivo) {
+        const actualizado = catalogo.find(x => x.id === itemActivo.id);
+        if (actualizado) {
+          itemActivo = actualizado;
+          document.getElementById('v-precio').textContent = itemActivo.precio;
+        }
+      }
+      renderGrid();
+    }
+
+    function aplicarPreciosACatalogo() {
+      catalogo.forEach((item, i) => {
+        const fallback = item.tipo === 'gif'
+          ? `$${(12 + (i % 10) * 2.5).toFixed(2)}`
+          : `$${(18 + (i % 10) * 3).toFixed(2)}`;
+        const base = resolverPrecio(item, fallback);
+        item.precioBase = base;
+        item.precio = base;
+      });
+      aplicarMasterPorciento();
+    }
+
+    function crearCatalogoBase() {
+      return [
+        ...Array.from({ length: 10 }, (_, i) => {
+          const n = String(i + 1).padStart(2, '0');
+          const p = `$${(12 + i * 2.5).toFixed(2)}`;
+          return { id: `gif-${n}`, nombre: `Figura GIF ${n}`, precio: p, precioBase: p, tipo: 'gif', archivo: 'Sin cargar', src: '', esLocalSubido: false, mesh: null };
+        }),
+        ...Array.from({ length: 10 }, (_, i) => {
+          const n = String(i + 1).padStart(2, '0');
+          const p = `$${(18 + i * 3).toFixed(2)}`;
+          return { id: `obj-${n}`, nombre: `Figura 3D ${n}`, precio: p, precioBase: p, tipo: 'obj', archivo: 'Sin cargar', src: '', esLocalSubido: false, mesh: null };
+        })
+      ];
+    }
+
+    let catalogo = crearCatalogoBase();
+    let urlsCreadas = [];
+    let filtroActual = 'todos';
+    let itemActivo = null;
+    let rotX = 0.45, rotY = -0.6, panX = 0, panY = 0, zoom = 1;
+
+    const gridEl = document.getElementById('grid');
+    const modalEl = document.getElementById('modal-visor');
+    const modalCanvas = document.getElementById('modal-canvas');
+    const modalCtx = modalCanvas.getContext('2d');
+    const modalGif = document.getElementById('modal-gif');
+    const stageEl = document.getElementById('visor-stage');
+
+    function parseOBJ(text) {
+      const verts = [], faces = [];
+      for (const line of text.split(/\r?\n/)) {
+        const p = line.trim().split(/\s+/);
+        if (p[0] === 'v' && p.length >= 4) verts.push([parseFloat(p[1]), parseFloat(p[2]), parseFloat(p[3])]);
+        else if (p[0] === 'f' && p.length >= 4) {
+          const idx = p.slice(1).map(tok => {
+            const v = parseInt(tok.split('/')[0], 10);
+            return v < 0 ? verts.length + v : v - 1;
+          }).filter(i => i >= 0 && i < verts.length);
+          if (idx.length >= 3) faces.push(idx);
+        }
+      }
+      if (!verts.length) return null;
+      let min = [Infinity, Infinity, Infinity], max = [-Infinity, -Infinity, -Infinity];
+      for (const v of verts) for (let i = 0; i < 3; i++) {
+        if (v[i] < min[i]) min[i] = v[i];
+        if (v[i] > max[i]) max[i] = v[i];
+      }
+      const c = [(min[0] + max[0]) / 2, (min[1] + max[1]) / 2, (min[2] + max[2]) / 2];
+      const s = Math.max(max[0] - min[0], max[1] - min[1], max[2] - min[2]) || 1;
+      const scale = 2.4 / s;
+      return { verts: verts.map(v => [(v[0] - c[0]) * scale, (v[1] - c[1]) * scale, (v[2] - c[2]) * scale]), faces };
+    }
+
+    function rotatePoint(p, rx, ry) {
+      const cy = Math.cos(ry), sy = Math.sin(ry), cx = Math.cos(rx), sx = Math.sin(rx);
+      let x = p[0] * cy - p[2] * sy, z = p[0] * sy + p[2] * cy;
+      let y = p[1] * cx - z * sx; z = p[1] * sx + z * cx;
+      return [x, y, z];
+    }
+
+    function drawMeshOnCanvas(ctx, w, h, mesh, rx, ry, px, py, zScale) {
+      ctx.clearRect(0, 0, w, h);
+      if (!mesh) return;
+      const transformed = mesh.verts.map(v => rotatePoint(v, rx, ry));
+      const ordered = mesh.faces.map(f => {
+        let zSum = 0;
+        for (const i of f) zSum += transformed[i][2];
+        return { f, z: zSum / f.length };
+      }).sort((a, b) => a.z - b.z);
+      const fov = 4.2, baseScale = Math.min(w, h) * 0.3 * zScale;
+      ctx.strokeStyle = 'rgba(255,255,255,0.12)';
+      ctx.lineWidth = 0.7;
+      for (const { f, z } of ordered) {
+        const shade = Math.max(60, Math.min(220, Math.round(150 + z * 45)));
+        ctx.fillStyle = `rgb(${Math.min(255, shade + 35)}, ${Math.round(shade * 0.65)}, ${Math.round(shade * 0.35)})`;
+        ctx.beginPath();
+        f.forEach((idx, i) => {
+          const p = transformed[idx], persp = fov / (fov + p[2]);
+          const sx = w / 2 + px + p[0] * baseScale * persp, sy = h / 2 + py - p[1] * baseScale * persp;
+          if (i === 0) ctx.moveTo(sx, sy); else ctx.lineTo(sx, sy);
+        });
+        ctx.closePath(); ctx.fill(); ctx.stroke();
+      }
+    }
+
+    function actualizarContadores() {
+      document.getElementById('btn-todos').textContent = `Todos (${catalogo.length})`;
+      document.getElementById('btn-gif').textContent = `GIF (${catalogo.filter(x => x.tipo === 'gif').length})`;
+      document.getElementById('btn-obj').textContent = `OBJ (${catalogo.filter(x => x.tipo === 'obj').length})`;
+    }
+
+    function renderGrid() {
+      gridEl.innerHTML = '';
+      const lista = catalogo.filter(it => filtroActual === 'todos' || it.tipo === filtroActual);
+      for (const item of lista) {
+        const card = document.createElement('article');
+        card.className = 'card';
+        const box = document.createElement('div');
+        box.className = 'thumb-box';
+        const badge = document.createElement('span');
+        badge.className = 'badge';
+        badge.textContent = item.tipo.toUpperCase();
+        box.appendChild(badge);
+        if (item.tipo === 'gif') {
+          if (item.src) {
+            const img = document.createElement('img');
+            img.src = item.src; img.alt = item.nombre;
+            box.appendChild(img);
+          } else {
+            const ph = document.createElement('span'); ph.className = 'meta-sub'; ph.textContent = 'Vacío';
+            box.appendChild(ph);
+          }
+        } else {
+          const c = document.createElement('canvas'); c.width = 220; c.height = 220;
+          box.appendChild(c);
+          if (item.mesh) drawMeshOnCanvas(c.getContext('2d'), c.width, c.height, item.mesh, 0.45, -0.6, 0, 0, 1);
+          else {
+            const ctx = c.getContext('2d');
+            ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#9aa5b1';
+            ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Vacío', 110, 114);
+          }
+        }
+        const title = document.createElement('div'); title.className = 'meta-title'; title.textContent = item.nombre;
+        const price = document.createElement('div'); price.className = 'meta-price'; price.textContent = item.precio;
+        const sub = document.createElement('div'); sub.className = 'meta-sub'; sub.textContent = item.archivo;
+        card.append(box, title, price, sub);
+        card.addEventListener('click', () => abrirVisor(item));
+        gridEl.appendChild(card);
+      }
+    }
+
+    function resizeModalCanvas() {
+      const dpr = window.devicePixelRatio || 1, w = stageEl.clientWidth, h = stageEl.clientHeight;
+      modalCanvas.width = Math.max(1, Math.floor(w * dpr));
+      modalCanvas.height = Math.max(1, Math.floor(h * dpr));
+      modalCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    }
+
+    function renderModal() {
+      if (!itemActivo) return;
+      if (itemActivo.tipo === 'obj') {
+        resizeModalCanvas();
+        drawMeshOnCanvas(modalCtx, stageEl.clientWidth, stageEl.clientHeight, itemActivo.mesh, rotX, rotY, panX, panY, zoom);
+      } else {
+        modalGif.style.transform = `translate(${panX}px, ${panY}px) scale(${zoom})`;
+      }
+    }
+
+    function abrirVisor(item) {
+      itemActivo = item; rotX = 0.45; rotY = -0.6; panX = 0; panY = 0; zoom = 1;
+      document.getElementById('v-titulo').textContent = `${item.nombre} (${item.archivo})`;
+      document.getElementById('v-precio').textContent = item.precio;
+      modalEl.classList.add('abierto');
+      if (item.tipo === 'gif') {
+        modalCanvas.style.display = 'none';
+        modalGif.style.display = item.src ? 'block' : 'none';
+        if (item.src) modalGif.src = item.src;
+        document.getElementById('v-estado').textContent = item.src ? '1 dedo: mover · 2 dedos: zoom' : 'Sin imagen cargada aún.';
+      } else {
+        modalGif.style.display = 'none';
+        modalCanvas.style.display = 'block';
+        document.getElementById('v-estado').textContent = item.mesh ? '1 dedo: rotar · 2 dedos: zoom/pan' : 'Sin modelo OBJ cargado aún.';
+      }
+      renderModal();
+    }
+
+    document.getElementById('btn-cerrar').addEventListener('click', () => { modalEl.classList.remove('abierto'); itemActivo = null; });
+    document.querySelectorAll('[data-filtro]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        filtroActual = btn.dataset.filtro;
+        document.querySelectorAll('[data-filtro]').forEach(b => b.classList.toggle('activo', b === btn));
+        renderGrid();
+      });
+    });
+    document.querySelectorAll('[data-vista]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const v = btn.dataset.vista;
+        document.querySelectorAll('[data-vista]').forEach(b => b.classList.toggle('activo', b === btn));
+        if (v === 'persp' || v === 'reset') { rotX = 0.45; rotY = -0.6; panX = 0; panY = 0; zoom = 1; }
+        if (v === 'front') { rotX = 0; rotY = 0; panX = 0; panY = 0; zoom = 1; }
+        if (v === 'right') { rotX = 0; rotY = Math.PI / 2; panX = 0; panY = 0; zoom = 1; }
+        if (v === 'top')   { rotX = Math.PI / 2; rotY = 0; panX = 0; panY = 0; zoom = 1; }
+        renderModal();
+      });
+    });
+
+    masterPctInput.addEventListener('input', () => {
+      const v = Number(masterPctInput.value);
+      masterPctObj = Number.isFinite(v) ? v : 0;
+      try { localStorage.setItem(MASTER_PCT_KEY, String(masterPctObj)); } catch (_) {}
+      aplicarMasterPorciento();
+    });
+
+    btnRoundObj.addEventListener('click', () => {
+      roundObjPrices = !roundObjPrices;
+      try { localStorage.setItem(ROUND_OBJ_KEY, roundObjPrices ? '1' : '0'); } catch (_) {}
+      syncRoundBtn();
+      aplicarMasterPorciento();
+    });
+
+    btnMasterReset.addEventListener('click', () => {
+      masterPctObj = 0;
+      masterPctInput.value = '0';
+      try { localStorage.setItem(MASTER_PCT_KEY, '0'); } catch (_) {}
+      aplicarMasterPorciento();
+    });
+
+    document.getElementById('priceTxtPicker').onchange = (e) => {
+      const f = e.target.files?.[0];
+      if (!f) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const total = parsearPreciosTxt(ev.target.result);
+        aplicarPreciosACatalogo();
+        estadoCarga.textContent = `✓ precios.txt aplicado (${total} precio(s) · Master 3D: ${masterPctObj}%).`;
+      };
+      reader.readAsText(f);
+      e.target.value = '';
+    };
+
+    document.getElementById('folderPickerGif').onchange = (e) => {
+      const files = Array.from(e.target.files || []).filter(f => f.type === 'image/gif' || /\.gif$/i.test(f.name));
+      if (!files.length) { estadoCarga.textContent = 'No se encontraron archivos .gif en la carpeta.'; return; }
+      files.forEach(f => {
+        const url = URL.createObjectURL(f); urlsCreadas.push(url);
+        const nombre = f.name.replace(/\.gif$/i, '');
+        const precioBase = resolverPrecio({ archivo: f.name, tipo: 'gif', esLocalSubido: true }, precioDefaultGif);
+        const hueco = catalogo.find(x => x.tipo === 'gif' && !x.esLocalSubido);
+        if (hueco) Object.assign(hueco, { archivo: f.name, nombre, precioBase, precio: precioBase, src: url, esLocalSubido: true });
+        else catalogo.push({ id: `gif-${Date.now()}-${Math.random()}`, nombre, precioBase, precio: precioBase, tipo: 'gif', archivo: f.name, src: url, esLocalSubido: true, mesh: null });
+      });
+      aplicarMasterPorciento();
+      estadoCarga.textContent = `✓ ${files.length} GIF cargado(s).`;
+      actualizarContadores(); e.target.value = '';
+    };
+
+    document.getElementById('folderPickerObj').onchange = (e) => {
+      const files = Array.from(e.target.files || []).filter(f => /\.obj$/i.test(f.name));
+      if (!files.length) { estadoCarga.textContent = 'No se encontraron archivos .obj en la carpeta.'; return; }
+      let cargados = 0;
+      files.forEach(f => {
+        const reader = new FileReader();
+        reader.onload = (ev) => {
+          const mesh = parseOBJ(ev.target.result);
+          const nombre = f.name.replace(/\.obj$/i, '');
+          const precioBase = resolverPrecio({ archivo: f.name, tipo: 'obj', esLocalSubido: true }, precioDefaultObj);
+          const hueco = catalogo.find(x => x.tipo === 'obj' && !x.esLocalSubido);
+          if (hueco) Object.assign(hueco, { archivo: f.name, nombre, precioBase, precio: precioBase, mesh, esLocalSubido: true });
+          else catalogo.push({ id: `obj-${Date.now()}-${Math.random()}`, nombre, precioBase, precio: precioBase, tipo: 'obj', archivo: f.name, src: '', esLocalSubido: true, mesh });
+          cargados++;
+          aplicarMasterPorciento();
+          estadoCarga.textContent = `✓ ${cargados}/${files.length} OBJ cargado(s) · Master 3D: ${masterPctObj}%.`;
+          actualizarContadores();
+        };
+        reader.readAsText(f);
+      });
+      e.target.value = '';
+    };
+
+    document.getElementById('btn-limpiar').addEventListener('click', () => {
+      urlsCreadas.forEach(u => URL.revokeObjectURL(u)); urlsCreadas = [];
+      catalogo = crearCatalogoBase();
+      aplicarPreciosACatalogo();
+      estadoCarga.textContent = 'Catálogo limpio.';
+      actualizarContadores();
+    });
+
+    async function cargarPreciosRemotos() {
+      try {
+        const res = await fetch(RUTA_PRECIOS, { cache: 'no-store' });
+        if (!res.ok) return 0;
+        return parsearPreciosTxt(await res.text());
+      } catch (_) {
+        return 0;
+      }
+    }
+
+    async function cargarDesdeManifest() {
+      const totalPrecios = await cargarPreciosRemotos();
+      try {
+        const res = await fetch('./manifest.json', { cache: 'no-store' });
+        if (!res.ok) {
+          aplicarPreciosACatalogo();
+          estadoCarga.textContent = totalPrecios
+            ? `✓ precios.txt cargado (${totalPrecios}). Usa los botones de carpeta.`
+            : 'Sin manifest.json aún: usa los botones de carpeta.';
+          return;
+        }
+        const data = await res.json();
+        const gifs = Array.isArray(data.gif) ? data.gif : [];
+        const objs = Array.isArray(data.obj) ? data.obj : [];
+
+        gifs.forEach((archivo, i) => {
+          const src = `${RUTA_GIF}${archivo}`;
+          const nombre = archivo.replace(/\.gif$/i, '');
+          const precioBase = resolverPrecio({ archivo, tipo: 'gif', esLocalSubido: true }, precioDefaultGif);
+          const hueco = catalogo.find(x => x.tipo === 'gif' && !x.esLocalSubido);
+          if (hueco) Object.assign(hueco, { archivo, nombre, precioBase, precio: precioBase, src, esLocalSubido: true });
+          else catalogo.push({ id: `gh-gif-${i}-${archivo}`, nombre, precioBase, precio: precioBase, tipo: 'gif', archivo, src, esLocalSubido: true, mesh: null });
+        });
+
+        let objsCargados = 0;
+        for (let i = 0; i < objs.length; i++) {
+          const archivo = objs[i];
+          const url = `${RUTA_OBJ}${archivo}`;
+          const r = await fetch(url);
+          if (!r.ok) continue;
+          const mesh = parseOBJ(await r.text());
+          const nombre = archivo.replace(/\.obj$/i, '');
+          const precioBase = resolverPrecio({ archivo, tipo: 'obj', esLocalSubido: true }, precioDefaultObj);
+          const hueco = catalogo.find(x => x.tipo === 'obj' && !x.esLocalSubido);
+          if (hueco) Object.assign(hueco, { archivo, nombre, precioBase, precio: precioBase, src: url, esLocalSubido: true, mesh });
+          else catalogo.push({ id: `gh-obj-${i}-${archivo}`, nombre, precioBase, precio: precioBase, tipo: 'obj', archivo, src: url, esLocalSubido: true, mesh });
+          objsCargados++;
+        }
+
+        aplicarMasterPorciento();
+        estadoCarga.textContent = `✓ Games-Florida: ${gifs.length} GIF, ${objsCargados} OBJ · ${totalPrecios} precios · Master 3D: ${masterPctObj}%.`;
+        actualizarContadores();
+      } catch (_) {
+        aplicarPreciosACatalogo();
+        estadoCarga.textContent = 'Modo local: usa los botones de carpeta o Cargar precios.txt.';
+      }
+    }
+
+    let mode = null, lastX = 0, lastY = 0, lastDist = 0;
+    stageEl.addEventListener('touchstart', (e) => {
+      if (e.touches.length === 1) { mode = 'one'; lastX = e.touches[0].clientX; lastY = e.touches[0].clientY; }
+      else if (e.touches.length >= 2) {
+        mode = 'two';
+        lastDist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY);
+        lastX = (e.touches[0].clientX + e.touches[1].clientX) / 2;
+        lastY = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+      }
+    }, { passive: false });
+    stageEl.addEventListener('touchmove', (e) => {
+      if (!itemActivo) return;
+      e.preventDefault();
+      if (e.touches.length === 1 && mode === 'one') {
+        const dx = e.touches[0].clientX - lastX, dy = e.touches[0].clientY - lastY;
+        lastX = e.touches[0].clientX; lastY = e.touches[0].clientY;
+        if (itemActivo.tipo === 'obj') { rotY += dx * 0.012; rotX += dy * 0.012; } else { panX += dx; panY += dy; }
+        renderModal();
+      } else if (e.touches.length >= 2) {
+        const dist = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY) || 1;
+        zoom = Math.max(0.5, Math.min(4, zoom * (dist / (lastDist || dist))));
+        lastDist = dist;
+        const cx = (e.touches[0].clientX + e.touches[1].clientX) / 2, cy = (e.touches[0].clientY + e.touches[1].clientY) / 2;
+        panX += cx - lastX; panY += cy - lastY; lastX = cx; lastY = cy;
+        renderModal();
+      }
+    }, { passive: false });
+
+    actualizarContadores();
+    aplicarMasterPorciento();
+    cargarDesdeManifest();
+  </script>
+</body>
+</html>
