@@ -1,11 +1,5 @@
-# Dólar hoy (USD -> CUP)
 usd = 1000
-
-# Precios fijos en USD por figura
-1795718123656.gif = 5
-1796221360264.gif = 7
-figura_01.obj = 12
-
-# Base por defecto en USD
+Orched.gif = 5
 default_gif = 5
+default_img = 6
 default_obj = 10
