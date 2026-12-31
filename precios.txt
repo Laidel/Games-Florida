@@ -1,7 +1,7 @@
 usd = 1000
 Orched.gif = 5
 Pato_Lucas.gif = 4
-Spinal.gif = 4.5
+Spinal.gif = 4
 default_gif = 5
 default_img = 6
 default_obj = 10
