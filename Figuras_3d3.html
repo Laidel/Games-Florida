@@ -118,31 +118,18 @@
       position: sticky; top: 0; z-index: 30;
       background: var(--header-bg); backdrop-filter: blur(8px);
       border-bottom: 1px solid var(--border);
-      padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 8px;
     }
     .header-top { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
     .brand { font-size: 15px; font-weight: 800; color: var(--neon); }
     .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-size: 12px; }
-    select, .btn, .btn-folder {
+    select, .btn {
       display: inline-flex; align-items: center; gap: 5px;
       background: var(--card); color: var(--text); border: 1px solid var(--border);
       border-radius: 6px; padding: 7px 11px; font-size: 12px; font-weight: 600; cursor: pointer; outline: none;
     }
-    select:focus, .btn:hover, .btn-folder:hover { border-color: var(--neon); background: var(--panel); }
-    .btn-folder { background: var(--neon-dim); border-color: var(--neon); color: var(--neon); }
+    select:focus, .btn:hover { border-color: var(--neon); background: var(--panel); }
     .btn.activo { border-color: var(--neon); background: var(--neon-dim); color: var(--neon); }
-    .master-input {
-      width: 68px;
-      background: var(--panel);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      padding: 2px 6px;
-      font-family: Consolas, monospace;
-      font-size: 12px;
-      text-align: center;
-    }
-    input[type="file"] { display: none; }
     #estado-carga { font-size: 11px; color: var(--muted); }
 
     main { max-width: 1100px; margin: 0 auto; padding: 16px 12px 40px; }
@@ -218,19 +205,7 @@
         <button class="btn" data-filtro="obj" id="btn-obj">OBJ (10)</button>
       </div>
     </div>
-    <div class="toolbar">
-      <label class="btn-folder">📁 Cargar CARPETA_GIF<input type="file" id="folderPickerGif" webkitdirectory directory multiple></label>
-      <label class="btn-folder">📁 Cargar CARPETA_OBJ<input type="file" id="folderPickerObj" webkitdirectory directory multiple></label>
-      <label class="btn">📄 Cargar precios.txt<input type="file" id="priceTxtPicker" accept=".txt,text/plain"></label>
-      <label class="btn" style="gap:6px;">
-        Master 3D %
-        <input type="number" id="masterPctObj" class="master-input" value="0" step="1" min="-90" max="500">
-      </label>
-      <button class="btn" id="btn-round-obj" type="button">Redondeo 3D: OFF</button>
-      <button class="btn" id="btn-master-reset" type="button">0%</button>
-      <button class="btn" id="btn-limpiar" type="button">Limpiar</button>
-    </div>
-    <div id="estado-carga">Buscando manifest.json y precios.txt en Games-Florida...</div>
+    <div id="estado-carga">Cargando catálogo...</div>
   </header>
 
   <main>
@@ -241,7 +216,7 @@
     <div class="visor-top">
       <div class="visor-info">
         <strong id="v-titulo">Modelo</strong>
-        <span id="v-precio">$0.00</span>
+        <span id="v-precio">$0</span>
       </div>
       <div class="visor-vistas">
         <button class="btn activo" data-vista="persp">Persp</button>
@@ -260,18 +235,17 @@
   </div>
 
   <script>
+    // === CONFIGURACIÓN INTERNA (NO VISIBLE AL COMPRADOR) ===
     const RUTA_GIF = './CARPETA_GIF/';
     const RUTA_OBJ = './CARPETA_OBJ/';
     const RUTA_PRECIOS = './precios.txt';
     const THEME_STORAGE_KEY = 'games_florida_tienda_theme_v1';
-    const MASTER_PCT_KEY = 'games_florida_master_pct_obj_v1';
-    const ROUND_OBJ_KEY = 'games_florida_round_obj_v1';
+
+    let TASA_USD_PESOS = 1000;        // Valor de 1 USD en pesos (se puede sobrescribir con "usd = ..." en precios.txt)
+    const REDONDEAR_PESOS = true;     // Redondear el total en pesos a entero
+    const SUFIJO_MONEDA = ' pesos';   // Ej: ' pesos' -> "5000 pesos"
 
     const themeSelectEl = document.getElementById('themeSelect');
-    const masterPctInput = document.getElementById('masterPctObj');
-    const btnRoundObj = document.getElementById('btn-round-obj');
-    const btnMasterReset = document.getElementById('btn-master-reset');
-
     function applyTheme(themeName, shouldSave = true) {
       const allowed = ['light', 'dark', 'caramel', 'map', 'green', 'sky'];
       const val = allowed.includes(themeName) ? themeName : 'dark';
@@ -287,23 +261,6 @@
       if (savedTheme) applyTheme(savedTheme, false);
     } catch (_) {}
 
-    let masterPctObj = 0;
-    try {
-      const savedPct = Number(localStorage.getItem(MASTER_PCT_KEY));
-      if (Number.isFinite(savedPct)) masterPctObj = savedPct;
-    } catch (_) {}
-    masterPctInput.value = String(masterPctObj);
-
-    let roundObjPrices = false;
-    try {
-      roundObjPrices = localStorage.getItem(ROUND_OBJ_KEY) === '1';
-    } catch (_) {}
-    function syncRoundBtn() {
-      btnRoundObj.textContent = roundObjPrices ? 'Redondeo 3D: ON' : 'Redondeo 3D: OFF';
-      btnRoundObj.classList.toggle('activo', roundObjPrices);
-    }
-    syncRoundBtn();
-
     const introScreen = document.getElementById('intro-screen');
     function cerrarIntro() { introScreen.classList.add('ocultar'); }
     const introTimer = setTimeout(cerrarIntro, 4000);
@@ -314,25 +271,24 @@
 
     const estadoCarga = document.getElementById('estado-carga');
 
-    const preciosMap = new Map();
-    let precioDefaultGif = '$15.00';
-    let precioDefaultObj = '$25.00';
+    // Precios fijos en USD cargados internamente desde precios.txt
+    const preciosUsdMap = new Map();
+    let defaultUsdGif = 15;
+    let defaultUsdObj = 25;
 
-    function formatearPrecio(raw) {
-      const limpio = String(raw || '').trim();
-      if (!limpio) return '';
-      if (limpio.startsWith('$')) return limpio;
-      const num = Number(limpio.replace(',', '.'));
-      return Number.isFinite(num) ? `$${num.toFixed(2)}` : limpio;
-    }
-
-    function parsearNumeroPrecio(texto) {
-      const n = parseFloat(String(texto || '').replace(/[^0-9.,-]/g, '').replace(',', '.'));
+    function parseNumero(raw) {
+      const n = parseFloat(String(raw || '').replace(/[^0-9.,-]/g, '').replace(',', '.'));
       return Number.isFinite(n) ? n : 0;
     }
 
+    function formatearPesos(usd) {
+      const total = Math.max(0, Number(usd || 0) * TASA_USD_PESOS);
+      const valor = REDONDEAR_PESOS ? Math.round(total) : Number(total.toFixed(2));
+      return `${valor}${SUFIJO_MONEDA}`;
+    }
+
     function parsearPreciosTxt(texto) {
-      preciosMap.clear();
+      preciosUsdMap.clear();
       const lineas = String(texto || '').split(/\r?\n/);
       let count = 0;
 
@@ -343,85 +299,62 @@
         if (!sep) continue;
         const [claveRaw, valorRaw] = sinComentario.split(sep);
         const clave = (claveRaw || '').trim().toLowerCase();
-        const precio = formatearPrecio(valorRaw);
-        if (!clave || !precio) continue;
+        const num = parseNumero(valorRaw);
+        if (!clave || !Number.isFinite(num)) continue;
 
-        if (clave === 'default_gif') {
-          precioDefaultGif = precio;
+        if (clave === 'usd' || clave === 'dolar' || clave === 'tasa_usd') {
+          if (num > 0) TASA_USD_PESOS = num;
+        } else if (clave === 'default_gif') {
+          defaultUsdGif = num;
         } else if (clave === 'default_obj') {
-          precioDefaultObj = precio;
+          defaultUsdObj = num;
         } else {
-          preciosMap.set(clave, precio);
+          preciosUsdMap.set(clave, num);
           count++;
         }
       }
       return count;
     }
 
-    function resolverPrecio(item, precioBase) {
+    function resolverUsd(item, fallbackUsd) {
       const archivoLower = (item.archivo || '').toLowerCase();
       const baseLower = archivoLower.replace(/\.(gif|obj)$/i, '');
-      if (archivoLower && preciosMap.has(archivoLower)) return preciosMap.get(archivoLower);
-      if (baseLower && preciosMap.has(baseLower)) return preciosMap.get(baseLower);
-      if (item.esLocalSubido) {
-        return item.tipo === 'gif' ? precioDefaultGif : precioDefaultObj;
-      }
-      return precioBase || item.precioBase || item.precio;
+      if (archivoLower && preciosUsdMap.has(archivoLower)) return preciosUsdMap.get(archivoLower);
+      if (baseLower && preciosUsdMap.has(baseLower)) return preciosUsdMap.get(baseLower);
+      if (item.cargado) return item.tipo === 'gif' ? defaultUsdGif : defaultUsdObj;
+      return fallbackUsd;
     }
 
-    function aplicarMasterPorciento() {
-      const factor = 1 + (masterPctObj / 100);
+    function recalcularPreciosEnPesos() {
       catalogo.forEach((item) => {
-        if (!item.precioBase) item.precioBase = item.precio;
-        const baseNum = parsearNumeroPrecio(item.precioBase);
-        if (item.tipo === 'obj') {
-          const rawAjustado = Math.max(0, baseNum * factor);
-          const ajustado = roundObjPrices ? Math.round(rawAjustado) : rawAjustado;
-          item.precio = `$${ajustado.toFixed(2)}`;
-        } else {
-          item.precio = item.precioBase;
-        }
+        item.precioTexto = formatearPesos(item.precioUsd);
       });
-
       if (itemActivo) {
         const actualizado = catalogo.find(x => x.id === itemActivo.id);
         if (actualizado) {
           itemActivo = actualizado;
-          document.getElementById('v-precio').textContent = itemActivo.precio;
+          document.getElementById('v-precio').textContent = itemActivo.precioTexto;
         }
       }
       renderGrid();
-    }
-
-    function aplicarPreciosACatalogo() {
-      catalogo.forEach((item, i) => {
-        const fallback = item.tipo === 'gif'
-          ? `$${(12 + (i % 10) * 2.5).toFixed(2)}`
-          : `$${(18 + (i % 10) * 3).toFixed(2)}`;
-        const base = resolverPrecio(item, fallback);
-        item.precioBase = base;
-        item.precio = base;
-      });
-      aplicarMasterPorciento();
     }
 
     function crearCatalogoBase() {
       return [
         ...Array.from({ length: 10 }, (_, i) => {
           const n = String(i + 1).padStart(2, '0');
-          const p = `$${(12 + i * 2.5).toFixed(2)}`;
-          return { id: `gif-${n}`, nombre: `Figura GIF ${n}`, precio: p, precioBase: p, tipo: 'gif', archivo: 'Sin cargar', src: '', esLocalSubido: false, mesh: null };
+          const usd = 12 + i * 2.5;
+          return { id: `gif-${n}`, nombre: `Figura GIF ${n}`, precioUsd: usd, precioTexto: formatearPesos(usd), tipo: 'gif', archivo: 'Sin cargar', src: '', cargado: false, mesh: null };
         }),
         ...Array.from({ length: 10 }, (_, i) => {
           const n = String(i + 1).padStart(2, '0');
-          const p = `$${(18 + i * 3).toFixed(2)}`;
-          return { id: `obj-${n}`, nombre: `Figura 3D ${n}`, precio: p, precioBase: p, tipo: 'obj', archivo: 'Sin cargar', src: '', esLocalSubido: false, mesh: null };
+          const usd = 18 + i * 3;
+          return { id: `obj-${n}`, nombre: `Figura 3D ${n}`, precioUsd: usd, precioTexto: formatearPesos(usd), tipo: 'obj', archivo: 'Sin cargar', src: '', cargado: false, mesh: null };
         })
       ];
     }
 
     let catalogo = crearCatalogoBase();
-    let urlsCreadas = [];
     let filtroActual = 'todos';
     let itemActivo = null;
     let rotX = 0.45, rotY = -0.6, panX = 0, panY = 0, zoom = 1;
@@ -528,7 +461,7 @@
           }
         }
         const title = document.createElement('div'); title.className = 'meta-title'; title.textContent = item.nombre;
-        const price = document.createElement('div'); price.className = 'meta-price'; price.textContent = item.precio;
+        const price = document.createElement('div'); price.className = 'meta-price'; price.textContent = item.precioTexto;
         const sub = document.createElement('div'); sub.className = 'meta-sub'; sub.textContent = item.archivo;
         card.append(box, title, price, sub);
         card.addEventListener('click', () => abrirVisor(item));
@@ -556,7 +489,7 @@
     function abrirVisor(item) {
       itemActivo = item; rotX = 0.45; rotY = -0.6; panX = 0; panY = 0; zoom = 1;
       document.getElementById('v-titulo').textContent = `${item.nombre} (${item.archivo})`;
-      document.getElementById('v-precio').textContent = item.precio;
+      document.getElementById('v-precio').textContent = item.precioTexto;
       modalEl.classList.add('abierto');
       if (item.tipo === 'gif') {
         modalCanvas.style.display = 'none';
@@ -591,87 +524,6 @@
       });
     });
 
-    masterPctInput.addEventListener('input', () => {
-      const v = Number(masterPctInput.value);
-      masterPctObj = Number.isFinite(v) ? v : 0;
-      try { localStorage.setItem(MASTER_PCT_KEY, String(masterPctObj)); } catch (_) {}
-      aplicarMasterPorciento();
-    });
-
-    btnRoundObj.addEventListener('click', () => {
-      roundObjPrices = !roundObjPrices;
-      try { localStorage.setItem(ROUND_OBJ_KEY, roundObjPrices ? '1' : '0'); } catch (_) {}
-      syncRoundBtn();
-      aplicarMasterPorciento();
-    });
-
-    btnMasterReset.addEventListener('click', () => {
-      masterPctObj = 0;
-      masterPctInput.value = '0';
-      try { localStorage.setItem(MASTER_PCT_KEY, '0'); } catch (_) {}
-      aplicarMasterPorciento();
-    });
-
-    document.getElementById('priceTxtPicker').onchange = (e) => {
-      const f = e.target.files?.[0];
-      if (!f) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const total = parsearPreciosTxt(ev.target.result);
-        aplicarPreciosACatalogo();
-        estadoCarga.textContent = `✓ precios.txt aplicado (${total} precio(s) · Master 3D: ${masterPctObj}%).`;
-      };
-      reader.readAsText(f);
-      e.target.value = '';
-    };
-
-    document.getElementById('folderPickerGif').onchange = (e) => {
-      const files = Array.from(e.target.files || []).filter(f => f.type === 'image/gif' || /\.gif$/i.test(f.name));
-      if (!files.length) { estadoCarga.textContent = 'No se encontraron archivos .gif en la carpeta.'; return; }
-      files.forEach(f => {
-        const url = URL.createObjectURL(f); urlsCreadas.push(url);
-        const nombre = f.name.replace(/\.gif$/i, '');
-        const precioBase = resolverPrecio({ archivo: f.name, tipo: 'gif', esLocalSubido: true }, precioDefaultGif);
-        const hueco = catalogo.find(x => x.tipo === 'gif' && !x.esLocalSubido);
-        if (hueco) Object.assign(hueco, { archivo: f.name, nombre, precioBase, precio: precioBase, src: url, esLocalSubido: true });
-        else catalogo.push({ id: `gif-${Date.now()}-${Math.random()}`, nombre, precioBase, precio: precioBase, tipo: 'gif', archivo: f.name, src: url, esLocalSubido: true, mesh: null });
-      });
-      aplicarMasterPorciento();
-      estadoCarga.textContent = `✓ ${files.length} GIF cargado(s).`;
-      actualizarContadores(); e.target.value = '';
-    };
-
-    document.getElementById('folderPickerObj').onchange = (e) => {
-      const files = Array.from(e.target.files || []).filter(f => /\.obj$/i.test(f.name));
-      if (!files.length) { estadoCarga.textContent = 'No se encontraron archivos .obj en la carpeta.'; return; }
-      let cargados = 0;
-      files.forEach(f => {
-        const reader = new FileReader();
-        reader.onload = (ev) => {
-          const mesh = parseOBJ(ev.target.result);
-          const nombre = f.name.replace(/\.obj$/i, '');
-          const precioBase = resolverPrecio({ archivo: f.name, tipo: 'obj', esLocalSubido: true }, precioDefaultObj);
-          const hueco = catalogo.find(x => x.tipo === 'obj' && !x.esLocalSubido);
-          if (hueco) Object.assign(hueco, { archivo: f.name, nombre, precioBase, precio: precioBase, mesh, esLocalSubido: true });
-          else catalogo.push({ id: `obj-${Date.now()}-${Math.random()}`, nombre, precioBase, precio: precioBase, tipo: 'obj', archivo: f.name, src: '', esLocalSubido: true, mesh });
-          cargados++;
-          aplicarMasterPorciento();
-          estadoCarga.textContent = `✓ ${cargados}/${files.length} OBJ cargado(s) · Master 3D: ${masterPctObj}%.`;
-          actualizarContadores();
-        };
-        reader.readAsText(f);
-      });
-      e.target.value = '';
-    };
-
-    document.getElementById('btn-limpiar').addEventListener('click', () => {
-      urlsCreadas.forEach(u => URL.revokeObjectURL(u)); urlsCreadas = [];
-      catalogo = crearCatalogoBase();
-      aplicarPreciosACatalogo();
-      estadoCarga.textContent = 'Catálogo limpio.';
-      actualizarContadores();
-    });
-
     async function cargarPreciosRemotos() {
       try {
         const res = await fetch(RUTA_PRECIOS, { cache: 'no-store' });
@@ -687,10 +539,8 @@
       try {
         const res = await fetch('./manifest.json', { cache: 'no-store' });
         if (!res.ok) {
-          aplicarPreciosACatalogo();
-          estadoCarga.textContent = totalPrecios
-            ? `✓ precios.txt cargado (${totalPrecios}). Usa los botones de carpeta.`
-            : 'Sin manifest.json aún: usa los botones de carpeta.';
+          recalcularPreciosEnPesos();
+          estadoCarga.textContent = 'Catálogo listo.';
           return;
         }
         const data = await res.json();
@@ -700,10 +550,11 @@
         gifs.forEach((archivo, i) => {
           const src = `${RUTA_GIF}${archivo}`;
           const nombre = archivo.replace(/\.gif$/i, '');
-          const precioBase = resolverPrecio({ archivo, tipo: 'gif', esLocalSubido: true }, precioDefaultGif);
-          const hueco = catalogo.find(x => x.tipo === 'gif' && !x.esLocalSubido);
-          if (hueco) Object.assign(hueco, { archivo, nombre, precioBase, precio: precioBase, src, esLocalSubido: true });
-          else catalogo.push({ id: `gh-gif-${i}-${archivo}`, nombre, precioBase, precio: precioBase, tipo: 'gif', archivo, src, esLocalSubido: true, mesh: null });
+          const usd = resolverUsd({ archivo, tipo: 'gif', cargado: true }, defaultUsdGif);
+          const hueco = catalogo.find(x => x.tipo === 'gif' && !x.cargado);
+          const obj = { archivo, nombre, precioUsd: usd, precioTexto: formatearPesos(usd), src, cargado: true };
+          if (hueco) Object.assign(hueco, obj);
+          else catalogo.push({ id: `gh-gif-${i}-${archivo}`, tipo: 'gif', mesh: null, ...obj });
         });
 
         let objsCargados = 0;
@@ -714,19 +565,20 @@
           if (!r.ok) continue;
           const mesh = parseOBJ(await r.text());
           const nombre = archivo.replace(/\.obj$/i, '');
-          const precioBase = resolverPrecio({ archivo, tipo: 'obj', esLocalSubido: true }, precioDefaultObj);
-          const hueco = catalogo.find(x => x.tipo === 'obj' && !x.esLocalSubido);
-          if (hueco) Object.assign(hueco, { archivo, nombre, precioBase, precio: precioBase, src: url, esLocalSubido: true, mesh });
-          else catalogo.push({ id: `gh-obj-${i}-${archivo}`, nombre, precioBase, precio: precioBase, tipo: 'obj', archivo, src: url, esLocalSubido: true, mesh });
+          const usd = resolverUsd({ archivo, tipo: 'obj', cargado: true }, defaultUsdObj);
+          const hueco = catalogo.find(x => x.tipo === 'obj' && !x.cargado);
+          const obj = { archivo, nombre, precioUsd: usd, precioTexto: formatearPesos(usd), src: url, cargado: true, mesh };
+          if (hueco) Object.assign(hueco, obj);
+          else catalogo.push({ id: `gh-obj-${i}-${archivo}`, tipo: 'obj', ...obj });
           objsCargados++;
         }
 
-        aplicarMasterPorciento();
-        estadoCarga.textContent = `✓ Games-Florida: ${gifs.length} GIF, ${objsCargados} OBJ · ${totalPrecios} precios · Master 3D: ${masterPctObj}%.`;
+        recalcularPreciosEnPesos();
         actualizarContadores();
+        estadoCarga.textContent = `✓ ${gifs.length} GIF · ${objsCargados} OBJ (${totalPrecios ? 'precios sincronizados' : 'base'})`;
       } catch (_) {
-        aplicarPreciosACatalogo();
-        estadoCarga.textContent = 'Modo local: usa los botones de carpeta o Cargar precios.txt.';
+        recalcularPreciosEnPesos();
+        estadoCarga.textContent = 'Catálogo listo.';
       }
     }
 
@@ -759,7 +611,7 @@
     }, { passive: false });
 
     actualizarContadores();
-    aplicarMasterPorciento();
+    renderGrid();
     cargarDesdeManifest();
   </script>
 </body>
