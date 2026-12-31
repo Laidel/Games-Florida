@@ -206,7 +206,7 @@
           <option value="sky">Tema: Azul cielo</option>
         </select>
         <button class="btn activo" data-filtro="todos" id="btn-todos">Todos (0)</button>
-        <button class="btn" data-filtro="gif" id="btn-gif">GIF (0)</button>
+        <button class="btn" data-filtro="gif" id="btn-gif">GIF/PNG (0)</button>
         <button class="btn" data-filtro="obj" id="btn-obj">OBJ (0)</button>
       </div>
     </div>
@@ -234,7 +234,7 @@
     </div>
     <div class="visor-stage" id="visor-stage">
       <canvas id="modal-canvas"></canvas>
-      <img id="modal-gif" alt="Vista GIF">
+      <img id="modal-gif" alt="Vista previa">
       <div class="fallback-msg" id="v-estado">1 dedo: rotar/mover · 2 dedos: zoom</div>
     </div>
   </div>
@@ -242,12 +242,13 @@
   <script>
     // === CONFIGURACIÓN INTERNA (NO VISIBLE AL COMPRADOR) ===
     const RUTA_GIF = './CARPETA_GIF/';
+    const RUTA_IMG = './CARPETA_GIF/'; // Acepta PNG/JPG/WEBP en CARPETA_GIF o cambia a './CARPETA_IMG/'
     const RUTA_OBJ = './CARPETA_OBJ/';
     const RUTA_PRECIOS = './precios.txt';
     const THEME_STORAGE_KEY = 'games_florida_tienda_theme_v1';
 
-    let dolarHoy = 1000;              // Dólar hoy (CUP por 1 USD); se toma de "usd = ..." en precios.txt
-    const REDONDEAR_CUP = true;       // Redondear el total en CUP a entero
+    let dolarHoy = 1000;
+    const REDONDEAR_CUP = true;
     const MONEDA_CUP = 'CUP';
 
     const themeSelectEl = document.getElementById('themeSelect');
@@ -278,6 +279,7 @@
 
     const preciosUsdMap = new Map();
     let defaultUsdGif = 15;
+    let defaultUsdImg = 15;
     let defaultUsdObj = 25;
 
     function parseNumero(raw) {
@@ -310,6 +312,8 @@
           if (num > 0) dolarHoy = num;
         } else if (clave === 'default_gif') {
           defaultUsdGif = num;
+        } else if (clave === 'default_img' || clave === 'default_png') {
+          defaultUsdImg = num;
         } else if (clave === 'default_obj') {
           defaultUsdObj = num;
         } else {
@@ -322,31 +326,26 @@
 
     function resolverUsd(archivo, tipo) {
       const archivoLower = String(archivo || '').toLowerCase();
-      const baseLower = archivoLower.replace(/\.(gif|obj)$/i, '');
+      const baseLower = archivoLower.replace(/\.(gif|png|jpe?g|webp|obj)$/i, '');
       if (archivoLower && preciosUsdMap.has(archivoLower)) return preciosUsdMap.get(archivoLower);
       if (baseLower && preciosUsdMap.has(baseLower)) return preciosUsdMap.get(baseLower);
-      return tipo === 'gif' ? defaultUsdGif : defaultUsdObj;
+      if (tipo === 'obj') return defaultUsdObj;
+      if (tipo === 'img') return defaultUsdImg;
+      return defaultUsdGif;
+    }
+
+    function detectarEtiquetaMedia(archivo, tipo) {
+      const ext = (String(archivo || '').split('.').pop() || '').toUpperCase();
+      if (tipo === 'obj') return 'OBJ';
+      if (ext === 'GIF') return 'GIF';
+      if (ext === 'PNG' || ext === 'JPG' || ext === 'JPEG' || ext === 'WEBP') return ext;
+      return 'IMG';
     }
 
     let catalogo = [];
     let filtroActual = 'todos';
     let itemActivo = null;
     let rotX = 0.45, rotY = -0.6, panX = 0, panY = 0, zoom = 1;
-
-    function recalcularPreciosCup() {
-      catalogo.forEach((item) => {
-        item.precioUsd = resolverUsd(item.archivo, item.tipo);
-        item.precioTexto = formatearCup(item.precioUsd);
-      });
-      if (itemActivo) {
-        const actualizado = catalogo.find(x => x.id === itemActivo.id);
-        if (actualizado) {
-          itemActivo = actualizado;
-          document.getElementById('v-precio').textContent = itemActivo.precioTexto;
-        }
-      }
-      renderGrid();
-    }
 
     const gridEl = document.getElementById('grid');
     const modalEl = document.getElementById('modal-visor');
@@ -413,21 +412,27 @@
     }
 
     function actualizarContadores() {
+      const mediaCount = catalogo.filter(x => x.tipo === 'gif' || x.tipo === 'img').length;
+      const objCount = catalogo.filter(x => x.tipo === 'obj').length;
       document.getElementById('btn-todos').textContent = `Todos (${catalogo.length})`;
-      document.getElementById('btn-gif').textContent = `GIF (${catalogo.filter(x => x.tipo === 'gif').length})`;
-      document.getElementById('btn-obj').textContent = `OBJ (${catalogo.filter(x => x.tipo === 'obj').length})`;
+      document.getElementById('btn-gif').textContent = `GIF/PNG (${mediaCount})`;
+      document.getElementById('btn-obj').textContent = `OBJ (${objCount})`;
     }
 
     function renderGrid() {
       gridEl.innerHTML = '';
-      const lista = catalogo.filter(it => filtroActual === 'todos' || it.tipo === filtroActual);
+      const lista = catalogo.filter(it => {
+        if (filtroActual === 'todos') return true;
+        if (filtroActual === 'gif') return it.tipo === 'gif' || it.tipo === 'img';
+        return it.tipo === filtroActual;
+      });
 
       if (!lista.length) {
         const empty = document.createElement('div');
         empty.className = 'empty-state';
         empty.textContent = filtroActual === 'todos'
           ? 'No hay figuras registradas en manifest.json.'
-          : `No hay figuras ${filtroActual.toUpperCase()} en manifest.json.`;
+          : `No hay figuras en esta categoría en manifest.json.`;
         gridEl.appendChild(empty);
         return;
       }
@@ -439,9 +444,9 @@
         box.className = 'thumb-box';
         const badge = document.createElement('span');
         badge.className = 'badge';
-        badge.textContent = item.tipo.toUpperCase();
+        badge.textContent = item.etiqueta || item.tipo.toUpperCase();
         box.appendChild(badge);
-        if (item.tipo === 'gif') {
+        if (item.tipo === 'gif' || item.tipo === 'img') {
           const img = document.createElement('img');
           img.src = item.src; img.alt = item.nombre;
           box.appendChild(img);
@@ -487,7 +492,7 @@
       document.getElementById('v-titulo').textContent = `${item.nombre} (${item.archivo})`;
       document.getElementById('v-precio').textContent = item.precioTexto;
       modalEl.classList.add('abierto');
-      if (item.tipo === 'gif') {
+      if (item.tipo === 'gif' || item.tipo === 'img') {
         modalCanvas.style.display = 'none';
         modalGif.style.display = 'block';
         modalGif.src = item.src;
@@ -543,16 +548,38 @@
         }
         const data = await res.json();
         const gifs = Array.isArray(data.gif) ? data.gif.filter(Boolean) : [];
+        const imgs = [
+          ...(Array.isArray(data.img) ? data.img.filter(Boolean) : []),
+          ...(Array.isArray(data.png) ? data.png.filter(Boolean) : [])
+        ];
         const objs = Array.isArray(data.obj) ? data.obj.filter(Boolean) : [];
         const nuevos = [];
 
         gifs.forEach((archivo, i) => {
           const src = `${RUTA_GIF}${archivo}`;
-          const nombre = archivo.replace(/\.gif$/i, '');
+          const nombre = archivo.replace(/\.(gif|png|jpe?g|webp)$/i, '');
           const usd = resolverUsd(archivo, 'gif');
           nuevos.push({
             id: `gh-gif-${i}-${archivo}`,
             tipo: 'gif',
+            etiqueta: detectarEtiquetaMedia(archivo, 'gif'),
+            archivo,
+            nombre,
+            src,
+            mesh: null,
+            precioUsd: usd,
+            precioTexto: formatearCup(usd)
+          });
+        });
+
+        imgs.forEach((archivo, i) => {
+          const src = `${RUTA_IMG}${archivo}`;
+          const nombre = archivo.replace(/\.(gif|png|jpe?g|webp)$/i, '');
+          const usd = resolverUsd(archivo, 'img');
+          nuevos.push({
+            id: `gh-img-${i}-${archivo}`,
+            tipo: 'img',
+            etiqueta: detectarEtiquetaMedia(archivo, 'img'),
             archivo,
             nombre,
             src,
@@ -580,6 +607,7 @@
           nuevos.push({
             id: `gh-obj-${i}-${archivo}`,
             tipo: 'obj',
+            etiqueta: 'OBJ',
             archivo,
             nombre,
             src: url,
@@ -592,7 +620,7 @@
         catalogo = nuevos;
         actualizarContadores();
         renderGrid();
-        estadoCarga.textContent = `✓ ${gifs.length} GIF · ${objsCargados} OBJ (${totalPrecios ? 'precios sincronizados' : 'base'})`;
+        estadoCarga.textContent = `✓ ${gifs.length} GIF · ${imgs.length} PNG/IMG · ${objsCargados} OBJ (${totalPrecios ? 'precios sincronizados' : 'base'})`;
       } catch (_) {
         catalogo = [];
         actualizarContadores();
