@@ -216,7 +216,7 @@
     <div class="visor-top">
       <div class="visor-info">
         <strong id="v-titulo">Modelo</strong>
-        <span id="v-precio">$0</span>
+        <span id="v-precio">0 CUP</span>
       </div>
       <div class="visor-vistas">
         <button class="btn activo" data-vista="persp">Persp</button>
@@ -241,9 +241,9 @@
     const RUTA_PRECIOS = './precios.txt';
     const THEME_STORAGE_KEY = 'games_florida_tienda_theme_v1';
 
-    let TASA_USD_PESOS = 1000;        // Valor de 1 USD en pesos (se puede sobrescribir con "usd = ..." en precios.txt)
-    const REDONDEAR_PESOS = true;     // Redondear el total en pesos a entero
-    const SUFIJO_MONEDA = ' pesos';   // Ej: ' pesos' -> "5000 pesos"
+    let dolarHoy = 1000;              // Dólar hoy (CUP por 1 USD); se toma de "usd = ..." en precios.txt
+    const REDONDEAR_CUP = true;       // Redondear el total en CUP a entero
+    const MONEDA_CUP = 'CUP';
 
     const themeSelectEl = document.getElementById('themeSelect');
     function applyTheme(themeName, shouldSave = true) {
@@ -271,7 +271,6 @@
 
     const estadoCarga = document.getElementById('estado-carga');
 
-    // Precios fijos en USD cargados internamente desde precios.txt
     const preciosUsdMap = new Map();
     let defaultUsdGif = 15;
     let defaultUsdObj = 25;
@@ -281,10 +280,10 @@
       return Number.isFinite(n) ? n : 0;
     }
 
-    function formatearPesos(usd) {
-      const total = Math.max(0, Number(usd || 0) * TASA_USD_PESOS);
-      const valor = REDONDEAR_PESOS ? Math.round(total) : Number(total.toFixed(2));
-      return `${valor}${SUFIJO_MONEDA}`;
+    function formatearCup(usd) {
+      const total = Math.max(0, Number(usd || 0) * dolarHoy);
+      const valor = REDONDEAR_CUP ? Math.round(total) : Number(total.toFixed(2));
+      return `${valor} ${MONEDA_CUP}`;
     }
 
     function parsearPreciosTxt(texto) {
@@ -302,8 +301,8 @@
         const num = parseNumero(valorRaw);
         if (!clave || !Number.isFinite(num)) continue;
 
-        if (clave === 'usd' || clave === 'dolar' || clave === 'tasa_usd') {
-          if (num > 0) TASA_USD_PESOS = num;
+        if (clave === 'usd' || clave === 'dolar' || clave === 'dolar_hoy' || clave === 'master') {
+          if (num > 0) dolarHoy = num;
         } else if (clave === 'default_gif') {
           defaultUsdGif = num;
         } else if (clave === 'default_obj') {
@@ -325,9 +324,9 @@
       return fallbackUsd;
     }
 
-    function recalcularPreciosEnPesos() {
+    function recalcularPreciosCup() {
       catalogo.forEach((item) => {
-        item.precioTexto = formatearPesos(item.precioUsd);
+        item.precioTexto = formatearCup(item.precioUsd);
       });
       if (itemActivo) {
         const actualizado = catalogo.find(x => x.id === itemActivo.id);
@@ -344,12 +343,12 @@
         ...Array.from({ length: 10 }, (_, i) => {
           const n = String(i + 1).padStart(2, '0');
           const usd = 12 + i * 2.5;
-          return { id: `gif-${n}`, nombre: `Figura GIF ${n}`, precioUsd: usd, precioTexto: formatearPesos(usd), tipo: 'gif', archivo: 'Sin cargar', src: '', cargado: false, mesh: null };
+          return { id: `gif-${n}`, nombre: `Figura GIF ${n}`, precioUsd: usd, precioTexto: formatearCup(usd), tipo: 'gif', archivo: 'Sin cargar', src: '', cargado: false, mesh: null };
         }),
         ...Array.from({ length: 10 }, (_, i) => {
           const n = String(i + 1).padStart(2, '0');
           const usd = 18 + i * 3;
-          return { id: `obj-${n}`, nombre: `Figura 3D ${n}`, precioUsd: usd, precioTexto: formatearPesos(usd), tipo: 'obj', archivo: 'Sin cargar', src: '', cargado: false, mesh: null };
+          return { id: `obj-${n}`, nombre: `Figura 3D ${n}`, precioUsd: usd, precioTexto: formatearCup(usd), tipo: 'obj', archivo: 'Sin cargar', src: '', cargado: false, mesh: null };
         })
       ];
     }
@@ -539,7 +538,7 @@
       try {
         const res = await fetch('./manifest.json', { cache: 'no-store' });
         if (!res.ok) {
-          recalcularPreciosEnPesos();
+          recalcularPreciosCup();
           estadoCarga.textContent = 'Catálogo listo.';
           return;
         }
@@ -552,7 +551,7 @@
           const nombre = archivo.replace(/\.gif$/i, '');
           const usd = resolverUsd({ archivo, tipo: 'gif', cargado: true }, defaultUsdGif);
           const hueco = catalogo.find(x => x.tipo === 'gif' && !x.cargado);
-          const obj = { archivo, nombre, precioUsd: usd, precioTexto: formatearPesos(usd), src, cargado: true };
+          const obj = { archivo, nombre, precioUsd: usd, precioTexto: formatearCup(usd), src, cargado: true };
           if (hueco) Object.assign(hueco, obj);
           else catalogo.push({ id: `gh-gif-${i}-${archivo}`, tipo: 'gif', mesh: null, ...obj });
         });
@@ -567,17 +566,17 @@
           const nombre = archivo.replace(/\.obj$/i, '');
           const usd = resolverUsd({ archivo, tipo: 'obj', cargado: true }, defaultUsdObj);
           const hueco = catalogo.find(x => x.tipo === 'obj' && !x.cargado);
-          const obj = { archivo, nombre, precioUsd: usd, precioTexto: formatearPesos(usd), src: url, cargado: true, mesh };
+          const obj = { archivo, nombre, precioUsd: usd, precioTexto: formatearCup(usd), src: url, cargado: true, mesh };
           if (hueco) Object.assign(hueco, obj);
           else catalogo.push({ id: `gh-obj-${i}-${archivo}`, tipo: 'obj', ...obj });
           objsCargados++;
         }
 
-        recalcularPreciosEnPesos();
+        recalcularPreciosCup();
         actualizarContadores();
         estadoCarga.textContent = `✓ ${gifs.length} GIF · ${objsCargados} OBJ (${totalPrecios ? 'precios sincronizados' : 'base'})`;
       } catch (_) {
-        recalcularPreciosEnPesos();
+        recalcularPreciosCup();
         estadoCarga.textContent = 'Catálogo listo.';
       }
     }
