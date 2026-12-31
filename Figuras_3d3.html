@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Tienda de Figuras Impresas en 3D · v3.5</title>
+  <title>Venta de Figuras- Impresas en 3D · v3.6</title>
   <style>
     :root {
       --bg: #ffffff;
@@ -142,7 +142,8 @@
       display: flex; flex-wrap: wrap; gap: 10px;
       align-items: center; justify-content: space-between;
     }
-    .brand { font-size: 16px; font-weight: 800; color: var(--neon); }
+    .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; color: var(--neon); }
+    .printer-icon { width: 20px; height: 20px; flex-shrink: 0; }
     .header-meta {
       display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
     }
@@ -191,6 +192,13 @@
       padding: 10px 12px;
       font-size: 17px;
     }
+    .btn-share {
+      flex: 0 0 auto;
+      border-color: var(--neon);
+      background: var(--neon-dim);
+      color: var(--neon);
+      font-weight: 800;
+    }
     select:focus, .btn:hover, .usd-box:focus-within {
       border-color: var(--neon);
       background: var(--panel);
@@ -227,6 +235,32 @@
     }
     .usd-box input:focus { border-color: var(--neon); }
     #estado-carga { font-size: 12px; color: var(--muted); }
+
+    /* Toast de compartir */
+    #toast-share {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 400;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--neon);
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      max-width: calc(100vw - 24px);
+      text-align: center;
+    }
+    #toast-share.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
 
     main { max-width: 1100px; margin: 0 auto; padding: 16px 12px 40px; }
     .grid-3x3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
@@ -303,7 +337,6 @@
     .btn-comprar:hover { filter: brightness(1.08); }
     .btn-comprar:active { transform: scale(0.98); }
 
-    /* Modal de confirmación de pedido */
     #modal-compra {
       display: none;
       position: fixed;
@@ -386,9 +419,9 @@
     <canvas id="fireworks-canvas"></canvas>
     <div class="intro-content">
       <div class="intro-tag">Catálogo 3D &amp; GIF · Games-Florida</div>
-      <h1 class="intro-title">TIENDA DE FIGURAS IMPRESAS EN 3D</h1>
+      <h1 class="intro-title">Venta de Figuras- Impresas en 3D</h1>
       <div class="intro-credit">Creado por LaidelJ</div>
-      <div class="intro-version">Versión v3.5</div>
+      <div class="intro-version">Versión v3.6</div>
       <div class="intro-bar"><div></div></div>
       <div class="intro-skip">Se cierra en 4s (o toca para entrar y escuchar brillo)</div>
     </div>
@@ -396,16 +429,33 @@
 
   <header>
     <div class="header-top">
-      <div class="brand">TIENDA DE FIGURAS IMPRESAS EN 3D</div>
+      <div class="brand">
+        <svg class="printer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 9V2h12v7" />
+          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+          <rect x="6" y="14" width="12" height="8" rx="1" />
+          <circle cx="18" cy="12" r="1" fill="currentColor" />
+        </svg>
+        <span>Venta de Figuras- Impresas en 3D</span>
+      </div>
       <div class="header-meta">
         <a class="sms-link" href="sms:+5354935185?body=Hola%20LaidelJ%2C%20me%20interesa%20una%20figura%203D." aria-label="Enviar SMS a +53 54935185">📞 +53 54935185</a>
-        <div class="version-tag">Creado por LaidelJ · v3.5</div>
+        <div class="version-tag">Creado por LaidelJ · v3.6</div>
       </div>
     </div>
     <div class="toolbar">
       <button class="btn btn-reset" id="btn-reset-menu" title="Volver al menú principal" aria-label="Volver al menú principal">↺</button>
       <button class="btn activo" data-filtro="catalogo" id="btn-catalogo">Catálogo de figuras (0)</button>
       <button class="btn" data-filtro="obj" id="btn-obj">Ver figuras (0)</button>
+      <button class="btn btn-share" id="btn-compartir" type="button" title="Compartir sitio" aria-label="Compartir sitio">
+        <svg class="printer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 9V2h12v7" />
+          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+          <rect x="6" y="14" width="12" height="8" rx="1" />
+          <circle cx="18" cy="12" r="1" fill="currentColor" />
+        </svg>
+        <span>Compartir</span>
+      </button>
       <div class="usd-box" title="Borra o escribe el valor del dólar de hoy (si queda vacío o 0, usa precios.txt)">
         <label for="usdHoyInput">USD hoy</label>
         <input id="usdHoyInput" type="number" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="USD hoy">
@@ -426,7 +476,8 @@
     <div id="grid" class="grid-3x3"></div>
   </main>
 
-  <!-- Modal de pedido SMS -->
+  <div id="toast-share" role="status" aria-live="polite"></div>
+
   <div id="modal-compra" role="dialog" aria-modal="true" aria-labelledby="compra-titulo">
     <div class="compra-box">
       <h2 id="compra-titulo">Confirmar pedido</h2>
@@ -467,7 +518,8 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.5';
+    const APP_VERSION = 'v3.6';
+    const SHARE_TITLE = 'Venta de Figuras- Impresas en 3D';
     const TELEFONO_TIENDA_SMS = '+5354935185';
     const RUTA_GIF = './Carpeta_Figuras/Gif/';
     const RUTA_IMG = './Carpeta_Figuras/Img/';
@@ -481,6 +533,42 @@
     let overrideManualUsd = null;
     const REDONDEAR_CUP = true;
     const MONEDA_CUP = 'CUP';
+
+    // === COMPARTIR SITIO ===
+    const toastShareEl = document.getElementById('toast-share');
+    let toastTimer = null;
+    function showToast(msg) {
+      toastShareEl.textContent = msg;
+      toastShareEl.classList.add('visible');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toastShareEl.classList.remove('visible'), 3000);
+    }
+
+    document.getElementById('btn-compartir').addEventListener('click', async () => {
+      const url = window.location.href;
+      const texto = `${SHARE_TITLE} · Creado por LaidelJ`;
+      if (navigator.share) {
+        try {
+          await navigator.share({ title: SHARE_TITLE, text: texto, url });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+      const payload = `${SHARE_TITLE}\n${url}`;
+      try {
+        await navigator.clipboard.writeText(payload);
+        showToast(`Copiado: ${SHARE_TITLE}`);
+      } catch (_) {
+        const aux = document.createElement('textarea');
+        aux.value = payload;
+        document.body.appendChild(aux);
+        aux.select();
+        document.execCommand('copy');
+        document.body.removeChild(aux);
+        showToast(`Copiado: ${SHARE_TITLE}`);
+      }
+    });
 
     // === SONIDITO DE BRILLITOS ESTILO CONSOLA (WEB AUDIO) ===
     let audioCtx = null;
