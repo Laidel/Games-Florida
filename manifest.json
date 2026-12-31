@@ -1,10 +1,12 @@
 {
   "gif": [
-    "1795718123656.gif",
-    "1796221360264.gif"
+    "1795718123656.gif"
+  ],
+  "img": [
+    "figura_sin_gif.png",
+    "otra_figura.jpg"
   ],
   "obj": [
-    "figura_01.obj",
-    "figura_02.obj"
+    "figura_01.obj"
   ]
 }
