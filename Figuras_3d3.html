@@ -126,26 +126,31 @@
     }
     .brand { font-size: 16px; font-weight: 800; color: var(--neon); }
 
-    /* Barra superior con botones más grandes y alineados */
+    /* Barra superior organizada en una fila alineada */
     .toolbar {
       display: flex;
-      flex-wrap: wrap;
+      flex-wrap: nowrap;
       gap: 10px;
       align-items: stretch;
       width: 100%;
+      overflow-x: auto;
+      scrollbar-width: none;
     }
+    .toolbar::-webkit-scrollbar { display: none; }
     select, .btn, .usd-box {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 7px;
-      min-height: 44px;
+      flex: 1 1 0;
+      min-width: max-content;
+      min-height: 46px;
       background: var(--card);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 10px 15px;
-      font-size: 14px;
+      padding: 10px 14px;
+      font-size: 13px;
       font-weight: 700;
       cursor: pointer;
       outline: none;
@@ -173,8 +178,8 @@
       cursor: pointer;
     }
     .usd-box input {
-      width: 86px;
-      min-height: 34px;
+      width: 82px;
+      min-height: 36px;
       background: var(--card);
       color: var(--text);
       border: 1px solid var(--border);
@@ -185,17 +190,15 @@
       text-align: right;
       outline: none;
     }
-    .usd-box input:focus {
-      border-color: var(--neon);
-    }
+    .usd-box input:focus { border-color: var(--neon); }
     #estado-carga { font-size: 12px; color: var(--muted); }
 
     main { max-width: 1100px; margin: 0 auto; padding: 16px 12px 40px; }
     .grid-3x3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     @media (max-width: 520px) {
       .grid-3x3 { gap: 8px; }
-      select, .btn, .usd-box { flex: 1 1 calc(50% - 6px); font-size: 13px; padding: 9px 10px; }
-      .usd-box input { width: 70px; }
+      select, .btn, .usd-box { font-size: 12px; padding: 9px 11px; }
+      .usd-box input { width: 68px; }
     }
     .empty-state {
       grid-column: 1 / -1;
@@ -260,9 +263,12 @@
       <div class="brand">TIENDA DE FIGURAS IMPRESAS EN 3D</div>
     </div>
     <div class="toolbar">
-      <button class="btn activo" data-filtro="todos" id="btn-todos">Todos (0)</button>
-      <button class="btn" data-filtro="gif" id="btn-gif">GIF/PNG (0)</button>
-      <button class="btn" data-filtro="obj" id="btn-obj">OBJ (0)</button>
+      <button class="btn activo" data-filtro="catalogo" id="btn-catalogo">Catálogo de figuras (0)</button>
+      <button class="btn" data-filtro="obj" id="btn-obj">Ver figuras (0)</button>
+      <div class="usd-box" title="Cambia la tasa del día sin modificar el precio fijo en USD de precios.txt">
+        <label for="usdHoyInput">USD hoy</label>
+        <input id="usdHoyInput" type="number" min="0.01" step="any" inputmode="decimal" aria-label="USD hoy">
+      </div>
       <select id="themeSelect" aria-label="Selector de tema">
         <option value="dark">Tema: Oscuro</option>
         <option value="light">Tema: Normal claro</option>
@@ -271,10 +277,6 @@
         <option value="green">Tema: Verde</option>
         <option value="sky">Tema: Azul cielo</option>
       </select>
-      <div class="usd-box" title="Cambia la tasa del día sin modificar el precio fijo en USD de precios.txt">
-        <label for="usdHoyInput">USD hoy</label>
-        <input id="usdHoyInput" type="number" min="0.01" step="any" inputmode="decimal" aria-label="USD hoy">
-      </div>
     </div>
     <div id="estado-carga">Cargando catálogo...</div>
   </header>
@@ -313,9 +315,9 @@
     const THEME_STORAGE_KEY = 'games_florida_tienda_theme_v1';
     const USD_OVERRIDE_STORAGE_KEY = 'games_florida_usd_hoy_v1';
 
-    let tasaTxtUsd = 1000;        // Valor fijo de referencia desde precios.txt
-    let dolarHoy = 1000;          // Tasa activa usada para calcular CUP
-    let overrideManualUsd = null; // Si el usuario escribe otro valor en "USD hoy"
+    let tasaTxtUsd = 1000;
+    let dolarHoy = 1000;
+    let overrideManualUsd = null;
     const REDONDEAR_CUP = true;
     const MONEDA_CUP = 'CUP';
 
@@ -421,7 +423,7 @@
     }
 
     let catalogo = [];
-    let filtroActual = 'todos';
+    let filtroActual = 'catalogo';
     let itemActivo = null;
     let rotX = 0.45, rotY = -0.6, panX = 0, panY = 0, zoom = 1;
 
@@ -525,27 +527,21 @@
     }
 
     function actualizarContadores() {
-      const mediaCount = catalogo.filter(x => x.tipo === 'gif' || x.tipo === 'img').length;
       const objCount = catalogo.filter(x => x.tipo === 'obj').length;
-      document.getElementById('btn-todos').textContent = `Todos (${catalogo.length})`;
-      document.getElementById('btn-gif').textContent = `GIF/PNG (${mediaCount})`;
-      document.getElementById('btn-obj').textContent = `OBJ (${objCount})`;
+      document.getElementById('btn-catalogo').textContent = `Catálogo de figuras (${catalogo.length})`;
+      document.getElementById('btn-obj').textContent = `Ver figuras (${objCount})`;
     }
 
     function renderGrid() {
       gridEl.innerHTML = '';
-      const lista = catalogo.filter(it => {
-        if (filtroActual === 'todos') return true;
-        if (filtroActual === 'gif') return it.tipo === 'gif' || it.tipo === 'img';
-        return it.tipo === filtroActual;
-      });
+      const lista = catalogo.filter(it => filtroActual === 'catalogo' || it.tipo === filtroActual);
 
       if (!lista.length) {
         const empty = document.createElement('div');
         empty.className = 'empty-state';
-        empty.textContent = filtroActual === 'todos'
+        empty.textContent = filtroActual === 'catalogo'
           ? 'No hay figuras registradas en manifest.json.'
-          : 'No hay figuras en esta categoría en manifest.json.';
+          : 'No hay figuras OBJ registradas en manifest.json.';
         gridEl.appendChild(empty);
         return;
       }
