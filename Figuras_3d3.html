@@ -241,9 +241,9 @@
 
   <script>
     // === CONFIGURACIÓN INTERNA (NO VISIBLE AL COMPRADOR) ===
-    const RUTA_GIF = './CARPETA_GIF/';
-    const RUTA_IMG = './CARPETA_GIF/'; // Acepta PNG/JPG/WEBP en CARPETA_GIF o cambia a './CARPETA_IMG/'
-    const RUTA_OBJ = './CARPETA_OBJ/';
+    const RUTA_GIF = './Carpeta_Figuras/Gif/';
+    const RUTA_IMG = './Carpeta_Figuras/Img/';
+    const RUTA_OBJ = './Carpeta_Figuras/Obj/';
     const RUTA_PRECIOS = './precios.txt';
     const THEME_STORAGE_KEY = 'games_florida_tienda_theme_v1';
 
@@ -432,7 +432,7 @@
         empty.className = 'empty-state';
         empty.textContent = filtroActual === 'todos'
           ? 'No hay figuras registradas en manifest.json.'
-          : `No hay figuras en esta categoría en manifest.json.`;
+          : 'No hay figuras en esta categoría en manifest.json.';
         gridEl.appendChild(empty);
         return;
       }
