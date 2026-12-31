@@ -1,5 +1,6 @@
 usd = 1000
 Orched.gif = 5
+pato_Lucas.gif = 4
 default_gif = 5
 default_img = 6
 default_obj = 10
