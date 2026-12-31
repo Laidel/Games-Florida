@@ -3,7 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Venta de Figuras- Impresas en 3D · v3.6</title>
+  <title>Venta de Figuras- Impresas en 3D · v3.7</title>
+  <meta property="og:title" content="Venta de Figuras- Impresas en 3D">
+  <meta property="og:description" content="Catálogo 3D &amp; GIF · Creado por LaidelJ. Mira las figuras, precios en CUP y haz tu pedido por SMS.">
+  <meta property="og:type" content="website">
   <style>
     :root {
       --bg: #ffffff;
@@ -236,7 +239,6 @@
     .usd-box input:focus { border-color: var(--neon); }
     #estado-carga { font-size: 12px; color: var(--muted); }
 
-    /* Toast de compartir */
     #toast-share {
       position: fixed;
       bottom: 20px;
@@ -337,7 +339,8 @@
     .btn-comprar:hover { filter: brightness(1.08); }
     .btn-comprar:active { transform: scale(0.98); }
 
-    #modal-compra {
+    #modal-compra,
+    #modal-compartir {
       display: none;
       position: fixed;
       inset: 0;
@@ -348,8 +351,12 @@
       justify-content: center;
       padding: 18px;
     }
-    #modal-compra.abierto { display: flex; }
-    .compra-box {
+    #modal-compartir { z-index: 250; }
+    #modal-compra.abierto,
+    #modal-compartir.abierto { display: flex; }
+
+    .compra-box,
+    .share-box {
       width: min(440px, 100%);
       background: var(--card);
       border: 1px solid var(--neon);
@@ -360,7 +367,9 @@
       gap: 12px;
       box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
     }
-    .compra-box h2 { font-size: 16px; color: var(--neon); }
+    .share-box { width: min(380px, 100%); gap: 10px; }
+    .compra-box h2,
+    .share-box h2 { font-size: 16px; color: var(--neon); }
     .compra-msg { font-size: 13px; line-height: 1.45; color: var(--text); }
     .compra-pieza {
       background: var(--panel);
@@ -390,6 +399,27 @@
       color: #101214 !important;
       border-color: var(--neon) !important;
     }
+    .share-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .share-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .share-btn:hover { border-color: var(--neon); }
 
     #modal-visor { display: none; position: fixed; inset: 0; z-index: 100; background: var(--bg); flex-direction: column; }
     #modal-visor.abierto { display: flex; }
@@ -421,7 +451,7 @@
       <div class="intro-tag">Catálogo 3D &amp; GIF · Games-Florida</div>
       <h1 class="intro-title">Venta de Figuras- Impresas en 3D</h1>
       <div class="intro-credit">Creado por LaidelJ</div>
-      <div class="intro-version">Versión v3.6</div>
+      <div class="intro-version">Versión v3.7</div>
       <div class="intro-bar"><div></div></div>
       <div class="intro-skip">Se cierra en 4s (o toca para entrar y escuchar brillo)</div>
     </div>
@@ -440,7 +470,7 @@
       </div>
       <div class="header-meta">
         <a class="sms-link" href="sms:+5354935185?body=Hola%20LaidelJ%2C%20me%20interesa%20una%20figura%203D." aria-label="Enviar SMS a +53 54935185">📞 +53 54935185</a>
-        <div class="version-tag">Creado por LaidelJ · v3.6</div>
+        <div class="version-tag">Creado por LaidelJ · v3.7</div>
       </div>
     </div>
     <div class="toolbar">
@@ -477,6 +507,21 @@
   </main>
 
   <div id="toast-share" role="status" aria-live="polite"></div>
+
+  <div id="modal-compartir" role="dialog" aria-modal="true" aria-labelledby="share-titulo">
+    <div class="share-box">
+      <h2 id="share-titulo">Compartir sitio</h2>
+      <p class="compra-msg">Venta de Figuras- Impresas en 3D · Creado por LaidelJ</p>
+      <div class="share-grid">
+        <a class="share-btn" id="share-wa" target="_blank" rel="noopener">WhatsApp</a>
+        <a class="share-btn" id="share-fb" target="_blank" rel="noopener">Facebook</a>
+        <a class="share-btn" id="share-tg" target="_blank" rel="noopener">Telegram</a>
+        <button class="share-btn" id="share-copy" type="button">Copiar enlace</button>
+      </div>
+      <button class="btn" id="share-native" type="button" style="display:none;">Más apps (móvil)</button>
+      <button class="btn" id="share-cerrar" type="button">Cerrar</button>
+    </div>
+  </div>
 
   <div id="modal-compra" role="dialog" aria-modal="true" aria-labelledby="compra-titulo">
     <div class="compra-box">
@@ -518,7 +563,7 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.6';
+    const APP_VERSION = 'v3.7';
     const SHARE_TITLE = 'Venta de Figuras- Impresas en 3D';
     const TELEFONO_TIENDA_SMS = '+5354935185';
     const RUTA_GIF = './Carpeta_Figuras/Gif/';
@@ -536,7 +581,10 @@
 
     // === COMPARTIR SITIO ===
     const toastShareEl = document.getElementById('toast-share');
+    const modalShareEl = document.getElementById('modal-compartir');
+    const btnShareNative = document.getElementById('share-native');
     let toastTimer = null;
+
     function showToast(msg) {
       toastShareEl.textContent = msg;
       toastShareEl.classList.add('visible');
@@ -544,21 +592,20 @@
       toastTimer = setTimeout(() => toastShareEl.classList.remove('visible'), 3000);
     }
 
-    document.getElementById('btn-compartir').addEventListener('click', async () => {
+    document.getElementById('btn-compartir').addEventListener('click', () => {
       const url = window.location.href;
       const texto = `${SHARE_TITLE} · Creado por LaidelJ`;
-      if (navigator.share) {
-        try {
-          await navigator.share({ title: SHARE_TITLE, text: texto, url });
-          return;
-        } catch (err) {
-          if (err && err.name === 'AbortError') return;
-        }
-      }
-      const payload = `${SHARE_TITLE}\n${url}`;
+      document.getElementById('share-wa').href = `https://wa.me/?text=${encodeURIComponent(`${texto}\n${url}`)}`;
+      document.getElementById('share-fb').href = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(url)}`;
+      document.getElementById('share-tg').href = `https://t.me/share/url?url=${encodeURIComponent(url)}&text=${encodeURIComponent(texto)}`;
+      btnShareNative.style.display = navigator.share ? 'inline-flex' : 'none';
+      modalShareEl.classList.add('abierto');
+    });
+
+    document.getElementById('share-copy').addEventListener('click', async () => {
+      const payload = `${SHARE_TITLE}\n${window.location.href}`;
       try {
         await navigator.clipboard.writeText(payload);
-        showToast(`Copiado: ${SHARE_TITLE}`);
       } catch (_) {
         const aux = document.createElement('textarea');
         aux.value = payload;
@@ -566,8 +613,25 @@
         aux.select();
         document.execCommand('copy');
         document.body.removeChild(aux);
-        showToast(`Copiado: ${SHARE_TITLE}`);
       }
+      showToast('Enlace copiado');
+      modalShareEl.classList.remove('abierto');
+    });
+
+    btnShareNative.addEventListener('click', async () => {
+      try {
+        await navigator.share({
+          title: SHARE_TITLE,
+          text: `${SHARE_TITLE} · Creado por LaidelJ`,
+          url: window.location.href
+        });
+        modalShareEl.classList.remove('abierto');
+      } catch (_) {}
+    });
+
+    document.getElementById('share-cerrar').addEventListener('click', () => modalShareEl.classList.remove('abierto'));
+    modalShareEl.addEventListener('click', (e) => {
+      if (e.target === modalShareEl) modalShareEl.classList.remove('abierto');
     });
 
     // === SONIDITO DE BRILLITOS ESTILO CONSOLA (WEB AUDIO) ===
@@ -827,6 +891,7 @@
 
     document.getElementById('btn-reset-menu').addEventListener('click', () => {
       modalEl.classList.remove('abierto');
+      modalShareEl.classList.remove('abierto');
       cerrarModalCompra();
       itemActivo = null;
       filtroActual = 'catalogo';
