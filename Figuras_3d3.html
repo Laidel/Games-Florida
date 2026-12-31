@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Tienda de Figuras Impresas en 3D · v3.4</title>
+  <title>Tienda de Figuras Impresas en 3D · v3.5</title>
   <style>
     :root {
       --bg: #ffffff;
@@ -242,15 +242,41 @@
     }
 
     .card {
-      background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
       display: flex; flex-direction: column; gap: 8px; cursor: pointer;
       transition: transform 0.12s ease, border-color 0.12s ease;
     }
     .card:active { transform: scale(0.98); }
     .card:hover { border-color: var(--neon); }
 
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .piece-num {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--text);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+    .meta-price {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--neon);
+      background: var(--neon-dim);
+      border: 1px solid var(--neon);
+      border-radius: 999px;
+      padding: 2px 8px;
+      white-space: nowrap;
+    }
+
     .thumb-box {
-      width: 100%; aspect-ratio: 1 / 1; background: var(--stage-bg); border-radius: 6px;
+      width: 100%; aspect-ratio: 1 / 1; background: var(--stage-bg); border-radius: 8px;
       overflow: hidden; display: flex; align-items: center; justify-content: center; position: relative;
     }
     .thumb-box img, .thumb-box canvas { width: 100%; height: 100%; object-fit: contain; }
@@ -258,9 +284,79 @@
       position: absolute; top: 6px; left: 6px; background: var(--panel); border: 1px solid var(--border);
       color: var(--neon); font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px;
     }
-    .meta-title { font-size: 13px; font-weight: 600; line-height: 1.25; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .meta-price { font-size: 14px; font-weight: 700; color: var(--neon); }
-    .meta-sub { font-size: 11px; color: var(--muted); }
+    .meta-title { font-size: 13px; font-weight: 700; line-height: 1.25; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meta-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .btn-comprar {
+      width: 100%;
+      margin-top: auto;
+      background: var(--neon);
+      color: #101214;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: filter 0.12s ease, transform 0.1s ease;
+    }
+    .btn-comprar:hover { filter: brightness(1.08); }
+    .btn-comprar:active { transform: scale(0.98); }
+
+    /* Modal de confirmación de pedido */
+    #modal-compra {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    #modal-compra.abierto { display: flex; }
+    .compra-box {
+      width: min(440px, 100%);
+      background: var(--card);
+      border: 1px solid var(--neon);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+    .compra-box h2 { font-size: 16px; color: var(--neon); }
+    .compra-msg { font-size: 13px; line-height: 1.45; color: var(--text); }
+    .compra-pieza {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .compra-label { font-size: 12px; font-weight: 700; color: var(--muted); }
+    .compra-input {
+      width: 100%;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    .compra-input:focus { border-color: var(--neon); }
+    .compra-error { font-size: 12px; color: #ff6b6b; min-height: 16px; }
+    .compra-actions { display: flex; gap: 10px; }
+    .compra-actions .btn { flex: 1; min-height: 44px; font-size: 14px; font-weight: 800; }
+    .btn-si {
+      background: var(--neon) !important;
+      color: #101214 !important;
+      border-color: var(--neon) !important;
+    }
 
     #modal-visor { display: none; position: fixed; inset: 0; z-index: 100; background: var(--bg); flex-direction: column; }
     #modal-visor.abierto { display: flex; }
@@ -292,7 +388,7 @@
       <div class="intro-tag">Catálogo 3D &amp; GIF · Games-Florida</div>
       <h1 class="intro-title">TIENDA DE FIGURAS IMPRESAS EN 3D</h1>
       <div class="intro-credit">Creado por LaidelJ</div>
-      <div class="intro-version">Versión v3.4</div>
+      <div class="intro-version">Versión v3.5</div>
       <div class="intro-bar"><div></div></div>
       <div class="intro-skip">Se cierra en 4s (o toca para entrar y escuchar brillo)</div>
     </div>
@@ -303,7 +399,7 @@
       <div class="brand">TIENDA DE FIGURAS IMPRESAS EN 3D</div>
       <div class="header-meta">
         <a class="sms-link" href="sms:+5354935185?body=Hola%20LaidelJ%2C%20me%20interesa%20una%20figura%203D." aria-label="Enviar SMS a +53 54935185">📞 +53 54935185</a>
-        <div class="version-tag">Creado por LaidelJ · v3.4</div>
+        <div class="version-tag">Creado por LaidelJ · v3.5</div>
       </div>
     </div>
     <div class="toolbar">
@@ -330,6 +426,24 @@
     <div id="grid" class="grid-3x3"></div>
   </main>
 
+  <!-- Modal de pedido SMS -->
+  <div id="modal-compra" role="dialog" aria-modal="true" aria-labelledby="compra-titulo">
+    <div class="compra-box">
+      <h2 id="compra-titulo">Confirmar pedido</h2>
+      <p class="compra-msg">
+        Este mensaje lo recibirá el propietario de la tienda. Coloca tu contacto. ¿Quieres enviar el pedido?
+      </p>
+      <div class="compra-pieza" id="compra-detalle">Pieza #1</div>
+      <label class="compra-label" for="contacto-comprador">Tu contacto (teléfono, WhatsApp o correo)</label>
+      <input class="compra-input" id="contacto-comprador" type="text" placeholder="Ej: +53 5xxxxxxx o tu nombre y teléfono">
+      <div class="compra-error" id="compra-error"></div>
+      <div class="compra-actions">
+        <button class="btn btn-si" id="btn-enviar-pedido" type="button">SÍ</button>
+        <button class="btn" id="btn-cancelar-pedido" type="button">NO</button>
+      </div>
+    </div>
+  </div>
+
   <div id="modal-visor">
     <div class="visor-top">
       <div class="visor-info">
@@ -353,7 +467,8 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.4';
+    const APP_VERSION = 'v3.5';
+    const TELEFONO_TIENDA_SMS = '+5354935185';
     const RUTA_GIF = './Carpeta_Figuras/Gif/';
     const RUTA_IMG = './Carpeta_Figuras/Img/';
     const RUTA_OBJ = './Carpeta_Figuras/Obj/';
@@ -467,7 +582,6 @@
       cerrarIntro();
     });
 
-    // === TEMA ===
     const themeSelectEl = document.getElementById('themeSelect');
     const usdHoyInputEl = document.getElementById('usdHoyInput');
 
@@ -564,6 +678,7 @@
     let catalogo = [];
     let filtroActual = 'catalogo';
     let itemActivo = null;
+    let itemCompra = null;
     let rotX = 0.45, rotY = -0.6, panX = 0, panY = 0, zoom = 1;
 
     function recalcularPreciosSolo() {
@@ -624,6 +739,7 @@
 
     document.getElementById('btn-reset-menu').addEventListener('click', () => {
       modalEl.classList.remove('abierto');
+      cerrarModalCompra();
       itemActivo = null;
       filtroActual = 'catalogo';
       document.querySelectorAll('[data-filtro]').forEach(b => b.classList.toggle('activo', b.dataset.filtro === 'catalogo'));
@@ -641,6 +757,41 @@
     const modalCtx = modalCanvas.getContext('2d');
     const modalGif = document.getElementById('modal-gif');
     const stageEl = document.getElementById('visor-stage');
+
+    const modalCompraEl = document.getElementById('modal-compra');
+    const compraDetalleEl = document.getElementById('compra-detalle');
+    const contactoCompradorEl = document.getElementById('contacto-comprador');
+    const compraErrorEl = document.getElementById('compra-error');
+
+    function abrirModalCompra(item) {
+      itemCompra = item;
+      compraErrorEl.textContent = '';
+      compraDetalleEl.textContent = `Pieza #${item.numero} · ${item.nombre} (${item.precioTexto})`;
+      modalCompraEl.classList.add('abierto');
+      contactoCompradorEl.focus();
+    }
+    function cerrarModalCompra() {
+      itemCompra = null;
+      compraErrorEl.textContent = '';
+      modalCompraEl.classList.remove('abierto');
+    }
+    document.getElementById('btn-cancelar-pedido').addEventListener('click', cerrarModalCompra);
+    modalCompraEl.addEventListener('click', (e) => {
+      if (e.target === modalCompraEl) cerrarModalCompra();
+    });
+    document.getElementById('btn-enviar-pedido').addEventListener('click', () => {
+      if (!itemCompra) return;
+      const contacto = contactoCompradorEl.value.trim();
+      if (!contacto) {
+        compraErrorEl.textContent = 'Por favor escribe tu contacto antes de enviar.';
+        contactoCompradorEl.focus();
+        return;
+      }
+      const textoSms = `Hola, quiero comprar la pieza #${itemCompra.numero} (${itemCompra.nombre} - ${itemCompra.precioTexto}). Mi contacto: ${contacto}`;
+      const smsUrl = `sms:${TELEFONO_TIENDA_SMS}?body=${encodeURIComponent(textoSms)}`;
+      cerrarModalCompra();
+      window.location.href = smsUrl;
+    });
 
     function parseOBJ(text) {
       const verts = [], faces = [];
@@ -722,6 +873,17 @@
       for (const item of lista) {
         const card = document.createElement('article');
         card.className = 'card';
+
+        const topRow = document.createElement('div');
+        topRow.className = 'card-top';
+        const numBadge = document.createElement('span');
+        numBadge.className = 'piece-num';
+        numBadge.textContent = `#${item.numero}`;
+        const price = document.createElement('div');
+        price.className = 'meta-price';
+        price.textContent = item.precioTexto;
+        topRow.append(numBadge, price);
+
         const box = document.createElement('div');
         box.className = 'thumb-box';
         const badge = document.createElement('span');
@@ -744,9 +906,18 @@
           }
         }
         const title = document.createElement('div'); title.className = 'meta-title'; title.textContent = item.nombre;
-        const price = document.createElement('div'); price.className = 'meta-price'; price.textContent = item.precioTexto;
         const sub = document.createElement('div'); sub.className = 'meta-sub'; sub.textContent = item.archivo;
-        card.append(box, title, price, sub);
+
+        const btnComprar = document.createElement('button');
+        btnComprar.type = 'button';
+        btnComprar.className = 'btn-comprar';
+        btnComprar.textContent = 'Comprar';
+        btnComprar.addEventListener('click', (e) => {
+          e.stopPropagation();
+          abrirModalCompra(item);
+        });
+
+        card.append(topRow, box, title, sub, btnComprar);
         card.addEventListener('click', () => abrirVisor(item));
         gridEl.appendChild(card);
       }
@@ -771,7 +942,7 @@
 
     function abrirVisor(item) {
       itemActivo = item; rotX = 0.45; rotY = -0.6; panX = 0; panY = 0; zoom = 1;
-      document.getElementById('v-titulo').textContent = `${item.nombre} (${item.archivo})`;
+      document.getElementById('v-titulo').textContent = `#${item.numero} · ${item.nombre} (${item.archivo})`;
       document.getElementById('v-precio').textContent = item.precioTexto;
       modalEl.classList.add('abierto');
       if (item.tipo === 'gif' || item.tipo === 'img') {
@@ -839,6 +1010,7 @@
         ];
         const objs = Array.isArray(data.obj) ? data.obj.filter(Boolean) : [];
         const nuevos = [];
+        let contadorPieza = 1;
 
         gifs.forEach((archivo, i) => {
           const src = `${RUTA_GIF}${archivo}`;
@@ -846,6 +1018,7 @@
           const usd = resolverUsd(archivo, 'gif');
           nuevos.push({
             id: `gh-gif-${i}-${archivo}`,
+            numero: contadorPieza++,
             tipo: 'gif',
             etiqueta: detectarEtiquetaMedia(archivo, 'gif'),
             archivo,
@@ -863,6 +1036,7 @@
           const usd = resolverUsd(archivo, 'img');
           nuevos.push({
             id: `gh-img-${i}-${archivo}`,
+            numero: contadorPieza++,
             tipo: 'img',
             etiqueta: detectarEtiquetaMedia(archivo, 'img'),
             archivo,
@@ -891,6 +1065,7 @@
 
           nuevos.push({
             id: `gh-obj-${i}-${archivo}`,
+            numero: contadorPieza++,
             tipo: 'obj',
             etiqueta: 'OBJ',
             archivo,
