@@ -1,8 +1,10 @@
-# Precios por archivo o nombre base (en USD)
-1795718123656.gif = 14.50
-1796221360264.gif = 19.00
-figura_01.obj = 28.00
+# Tasa de cambio opcional (si no está, usa TASA_USD_PESOS del HTML)
+usd = 1000
 
-# Opcional: precios por defecto para los huecos/archivos que no estén listados
-default_gif = 15.00
-default_obj = 25.00
+# Precios fijos en USD por archivo o nombre base
+1795718123656.gif = 5
+figura_01.obj = 12.5
+
+# Precios base en USD por defecto
+default_gif = 5
+default_obj = 10
