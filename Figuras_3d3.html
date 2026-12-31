@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Tienda de Figuras Impresas en 3D</title>
+  <title>Tienda de Figuras Impresas en 3D · v3.4</title>
   <style>
     :root {
       --bg: #ffffff;
@@ -104,15 +104,33 @@
       justify-content: center;
       padding: 24px;
       text-align: center;
+      overflow: hidden;
       transition: opacity 0.6s ease, visibility 0.6s ease;
     }
     #intro-screen.ocultar { opacity: 0; visibility: hidden; pointer-events: none; }
-    .intro-tag { font-size: 12px; letter-spacing: 2px; text-transform: uppercase; color: var(--neon); margin-bottom: 12px; font-weight: 700; }
-    .intro-title { font-size: clamp(24px, 6vw, 44px); font-weight: 900; line-height: 1.15; color: var(--text); max-width: 720px; }
-    .intro-bar { width: min(260px, 75vw); height: 4px; background: var(--border); border-radius: 999px; overflow: hidden; margin-top: 24px; }
+    #fireworks-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .intro-content {
+      position: relative;
+      z-index: 2;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+    .intro-tag { font-size: 12px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--neon); font-weight: 800; }
+    .intro-title { font-size: clamp(24px, 6vw, 44px); font-weight: 900; line-height: 1.15; color: var(--text); max-width: 720px; text-shadow: 0 2px 20px rgba(0,0,0,0.35); }
+    .intro-credit { font-size: 14px; font-weight: 700; color: var(--text); opacity: 0.92; margin-top: 4px; }
+    .intro-version { font-size: 12px; font-weight: 700; color: var(--neon); background: var(--panel); border: 1px solid var(--border); padding: 3px 10px; border-radius: 999px; }
+    .intro-bar { width: min(260px, 75vw); height: 4px; background: var(--border); border-radius: 999px; overflow: hidden; margin-top: 16px; }
     .intro-bar > div { height: 100%; width: 100%; background: var(--neon); transform-origin: left center; animation: introProgreso 4s linear forwards; }
     @keyframes introProgreso { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-    .intro-skip { margin-top: 14px; font-size: 12px; color: var(--muted); }
+    .intro-skip { margin-top: 8px; font-size: 12px; color: var(--muted); }
 
     header {
       position: sticky; top: 0; z-index: 30;
@@ -125,8 +143,8 @@
       align-items: center; justify-content: space-between;
     }
     .brand { font-size: 16px; font-weight: 800; color: var(--neon); }
+    .version-tag { font-size: 11px; font-weight: 700; color: var(--muted); }
 
-    /* Barra superior organizada en una fila alineada */
     .toolbar {
       display: flex;
       flex-wrap: nowrap;
@@ -155,6 +173,12 @@
       cursor: pointer;
       outline: none;
       white-space: nowrap;
+    }
+    .btn-reset {
+      flex: 0 0 auto;
+      min-width: 46px;
+      padding: 10px 12px;
+      font-size: 17px;
     }
     select:focus, .btn:hover, .usd-box:focus-within {
       border-color: var(--neon);
@@ -252,22 +276,29 @@
 <body>
 
   <section id="intro-screen" aria-label="Bienvenida">
-    <div class="intro-tag">Catálogo 3D &amp; GIF · Games-Florida</div>
-    <h1 class="intro-title">TIENDA DE FIGURAS IMPRESAS EN 3D</h1>
-    <div class="intro-bar"><div></div></div>
-    <div class="intro-skip">Se cierra en 4s (o toca para entrar)</div>
+    <canvas id="fireworks-canvas"></canvas>
+    <div class="intro-content">
+      <div class="intro-tag">Catálogo 3D &amp; GIF · Games-Florida</div>
+      <h1 class="intro-title">TIENDA DE FIGURAS IMPRESAS EN 3D</h1>
+      <div class="intro-credit">Creado por LaidelJ</div>
+      <div class="intro-version">Versión v3.4</div>
+      <div class="intro-bar"><div></div></div>
+      <div class="intro-skip">Se cierra en 4s (o toca para entrar y escuchar brillo)</div>
+    </div>
   </section>
 
   <header>
     <div class="header-top">
       <div class="brand">TIENDA DE FIGURAS IMPRESAS EN 3D</div>
+      <div class="version-tag">Creado por LaidelJ · v3.4</div>
     </div>
     <div class="toolbar">
+      <button class="btn btn-reset" id="btn-reset-menu" title="Volver al menú principal" aria-label="Volver al menú principal">↺</button>
       <button class="btn activo" data-filtro="catalogo" id="btn-catalogo">Catálogo de figuras (0)</button>
       <button class="btn" data-filtro="obj" id="btn-obj">Ver figuras (0)</button>
-      <div class="usd-box" title="Cambia la tasa del día sin modificar el precio fijo en USD de precios.txt">
+      <div class="usd-box" title="Borra o escribe el valor del dólar de hoy (si queda vacío o 0, usa precios.txt)">
         <label for="usdHoyInput">USD hoy</label>
-        <input id="usdHoyInput" type="number" min="0.01" step="any" inputmode="decimal" aria-label="USD hoy">
+        <input id="usdHoyInput" type="number" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="USD hoy">
       </div>
       <select id="themeSelect" aria-label="Selector de tema">
         <option value="dark">Tema: Oscuro</option>
@@ -308,6 +339,7 @@
   </div>
 
   <script>
+    const APP_VERSION = 'v3.4';
     const RUTA_GIF = './Carpeta_Figuras/Gif/';
     const RUTA_IMG = './Carpeta_Figuras/Img/';
     const RUTA_OBJ = './Carpeta_Figuras/Obj/';
@@ -321,6 +353,107 @@
     const REDONDEAR_CUP = true;
     const MONEDA_CUP = 'CUP';
 
+    // === SONIDITO DE BRILLITOS ESTILO CONSOLA (WEB AUDIO) ===
+    let audioCtx = null;
+    let chimePlayed = false;
+    function playConsoleChime() {
+      if (chimePlayed) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        audioCtx = audioCtx || new Ctx();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        chimePlayed = true;
+
+        const now = audioCtx.currentTime;
+        const notes = [523.25, 659.25, 783.99, 1046.5, 1318.5, 1567.98, 2093.0];
+        notes.forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = i % 2 === 0 ? 'sine' : 'triangle';
+          const t = now + i * 0.085;
+          osc.frequency.setValueAtTime(freq, t);
+          gain.gain.setValueAtTime(0.0001, t);
+          gain.gain.exponentialRampToValueAtTime(0.075, t + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.75);
+          osc.connect(gain);
+          gain.connect(audioCtx.destination);
+          osc.start(t);
+          osc.stop(t + 0.8);
+        });
+      } catch (_) {}
+    }
+
+    // === FUEGOS ARTIFICIALES EN INTRO ===
+    const fwCanvas = document.getElementById('fireworks-canvas');
+    const fwCtx = fwCanvas.getContext('2d');
+    const particles = [];
+    let fwRaf = null;
+    function resizeFireworks() {
+      fwCanvas.width = window.innerWidth;
+      fwCanvas.height = window.innerHeight;
+    }
+    function spawnBurst(x, y) {
+      const colors = ['#ff9900', '#00e5ff', '#ffe600', '#4cff88', '#ff5ec4', '#ffffff'];
+      const color = colors[Math.floor(Math.random() * colors.length)];
+      for (let i = 0; i < 34; i++) {
+        const angle = (Math.PI * 2 * i) / 34 + (Math.random() - 0.5) * 0.2;
+        const speed = 1.6 + Math.random() * 4.2;
+        particles.push({
+          x, y,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed,
+          life: 1,
+          decay: 0.015 + Math.random() * 0.018,
+          size: 1.8 + Math.random() * 2.2,
+          color
+        });
+      }
+    }
+    function loopFireworks() {
+      fwCtx.clearRect(0, 0, fwCanvas.width, fwCanvas.height);
+      for (let i = particles.length - 1; i >= 0; i--) {
+        const p = particles[i];
+        p.x += p.vx;
+        p.y += p.vy;
+        p.vy += 0.045;
+        p.life -= p.decay;
+        if (p.life <= 0) { particles.splice(i, 1); continue; }
+        fwCtx.globalAlpha = Math.max(0, p.life);
+        fwCtx.fillStyle = p.color;
+        fwCtx.beginPath();
+        fwCtx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        fwCtx.fill();
+      }
+      fwCtx.globalAlpha = 1;
+      fwRaf = requestAnimationFrame(loopFireworks);
+    }
+    resizeFireworks();
+    window.addEventListener('resize', resizeFireworks);
+    spawnBurst(window.innerWidth * 0.5, window.innerHeight * 0.32);
+    const burstInterval = setInterval(() => {
+      spawnBurst(
+        window.innerWidth * (0.2 + Math.random() * 0.6),
+        window.innerHeight * (0.18 + Math.random() * 0.35)
+      );
+    }, 650);
+    loopFireworks();
+
+    const introScreen = document.getElementById('intro-screen');
+    function cerrarIntro() {
+      introScreen.classList.add('ocultar');
+      clearInterval(burstInterval);
+      setTimeout(() => cancelAnimationFrame(fwRaf), 700);
+    }
+    const introTimer = setTimeout(cerrarIntro, 4000);
+    playConsoleChime();
+    introScreen.addEventListener('click', () => {
+      playConsoleChime();
+      clearTimeout(introTimer);
+      cerrarIntro();
+    });
+
+    // === TEMA ===
     const themeSelectEl = document.getElementById('themeSelect');
     const usdHoyInputEl = document.getElementById('usdHoyInput');
 
@@ -346,14 +479,6 @@
         if (Number.isFinite(n) && n > 0) overrideManualUsd = n;
       }
     } catch (_) {}
-
-    const introScreen = document.getElementById('intro-screen');
-    function cerrarIntro() { introScreen.classList.add('ocultar'); }
-    const introTimer = setTimeout(cerrarIntro, 4000);
-    introScreen.addEventListener('click', () => {
-      clearTimeout(introTimer);
-      cerrarIntro();
-    });
 
     const estadoCarga = document.getElementById('estado-carga');
 
@@ -427,15 +552,11 @@
     let itemActivo = null;
     let rotX = 0.45, rotY = -0.6, panX = 0, panY = 0, zoom = 1;
 
-    function sincronizarTasaYPrecios() {
-      dolarHoy = (overrideManualUsd !== null && overrideManualUsd > 0) ? overrideManualUsd : tasaTxtUsd;
-      usdHoyInputEl.value = String(dolarHoy);
-
+    function recalcularPreciosSolo() {
       catalogo.forEach((item) => {
         item.precioUsd = resolverUsd(item.archivo, item.tipo);
         item.precioTexto = formatearCup(item.precioUsd);
       });
-
       if (itemActivo) {
         const actualizado = catalogo.find(x => x.id === itemActivo.id);
         if (actualizado) {
@@ -446,20 +567,60 @@
       renderGrid();
     }
 
+    // Permite borrar hasta vacío o 0 sin interferir con lo que estás escribiendo
     usdHoyInputEl.addEventListener('input', () => {
       const raw = usdHoyInputEl.value.trim();
       if (raw === '') {
         overrideManualUsd = null;
         try { localStorage.removeItem(USD_OVERRIDE_STORAGE_KEY); } catch (_) {}
-        sincronizarTasaYPrecios();
         return;
       }
       const val = parseFloat(raw);
-      if (Number.isFinite(val) && val > 0) {
-        overrideManualUsd = val;
-        try { localStorage.setItem(USD_OVERRIDE_STORAGE_KEY, String(val)); } catch (_) {}
-        sincronizarTasaYPrecios();
+      if (!Number.isFinite(val)) return;
+      if (val === 0) {
+        dolarHoy = 0;
+        recalcularPreciosSolo();
+        return;
       }
+      if (val > 0) {
+        overrideManualUsd = val;
+        dolarHoy = val;
+        try { localStorage.setItem(USD_OVERRIDE_STORAGE_KEY, String(val)); } catch (_) {}
+        recalcularPreciosSolo();
+      }
+    });
+
+    function restaurarUsdSiVacio() {
+      const raw = usdHoyInputEl.value.trim();
+      const val = parseFloat(raw);
+      if (raw === '' || !Number.isFinite(val) || val <= 0) {
+        overrideManualUsd = null;
+        dolarHoy = tasaTxtUsd;
+        usdHoyInputEl.value = String(dolarHoy);
+        try { localStorage.removeItem(USD_OVERRIDE_STORAGE_KEY); } catch (_) {}
+        recalcularPreciosSolo();
+      }
+    }
+    usdHoyInputEl.addEventListener('blur', restaurarUsdSiVacio);
+    usdHoyInputEl.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        restaurarUsdSiVacio();
+        usdHoyInputEl.blur();
+      }
+    });
+
+    // Flechita de reset al menú principal
+    document.getElementById('btn-reset-menu').addEventListener('click', () => {
+      modalEl.classList.remove('abierto');
+      itemActivo = null;
+      filtroActual = 'catalogo';
+      document.querySelectorAll('[data-filtro]').forEach(b => b.classList.toggle('activo', b.dataset.filtro === 'catalogo'));
+      overrideManualUsd = null;
+      dolarHoy = tasaTxtUsd;
+      usdHoyInputEl.value = String(dolarHoy);
+      try { localStorage.removeItem(USD_OVERRIDE_STORAGE_KEY); } catch (_) {}
+      recalcularPreciosSolo();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     });
 
     const gridEl = document.getElementById('grid');
@@ -655,7 +816,7 @@
           catalogo = [];
           actualizarContadores();
           renderGrid();
-          estadoCarga.textContent = 'Sin manifest.json.';
+          estadoCarga.textContent = `Sin manifest.json · ${APP_VERSION}`;
           return;
         }
         const data = await res.json();
@@ -732,12 +893,12 @@
         catalogo = nuevos;
         actualizarContadores();
         renderGrid();
-        estadoCarga.textContent = `✓ ${gifs.length} GIF · ${imgs.length} PNG/IMG · ${objsCargados} OBJ (${totalPrecios ? 'precios sincronizados' : 'base'})`;
+        estadoCarga.textContent = `✓ ${gifs.length} GIF · ${imgs.length} PNG/IMG · ${objsCargados} OBJ (${totalPrecios ? 'precios sincronizados' : 'base'}) · ${APP_VERSION}`;
       } catch (_) {
         catalogo = [];
         actualizarContadores();
         renderGrid();
-        estadoCarga.textContent = 'Error leyendo manifest.json.';
+        estadoCarga.textContent = `Error leyendo manifest.json · ${APP_VERSION}`;
       }
     }
 
