@@ -135,6 +135,11 @@
     main { max-width: 1100px; margin: 0 auto; padding: 16px 12px 40px; }
     .grid-3x3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14px; }
     @media (max-width: 520px) { .grid-3x3 { gap: 8px; } }
+    .empty-state {
+      grid-column: 1 / -1;
+      background: var(--card); border: 1px dashed var(--border); border-radius: 8px;
+      padding: 28px 16px; text-align: center; color: var(--muted); font-size: 13px;
+    }
 
     .card {
       background: var(--card); border: 1px solid var(--border); border-radius: 8px; padding: 10px;
@@ -200,9 +205,9 @@
           <option value="green">Tema: Verde</option>
           <option value="sky">Tema: Azul cielo</option>
         </select>
-        <button class="btn activo" data-filtro="todos" id="btn-todos">Todos (20)</button>
-        <button class="btn" data-filtro="gif" id="btn-gif">GIF (10)</button>
-        <button class="btn" data-filtro="obj" id="btn-obj">OBJ (10)</button>
+        <button class="btn activo" data-filtro="todos" id="btn-todos">Todos (0)</button>
+        <button class="btn" data-filtro="gif" id="btn-gif">GIF (0)</button>
+        <button class="btn" data-filtro="obj" id="btn-obj">OBJ (0)</button>
       </div>
     </div>
     <div id="estado-carga">Cargando catálogo...</div>
@@ -315,17 +320,22 @@
       return count;
     }
 
-    function resolverUsd(item, fallbackUsd) {
-      const archivoLower = (item.archivo || '').toLowerCase();
+    function resolverUsd(archivo, tipo) {
+      const archivoLower = String(archivo || '').toLowerCase();
       const baseLower = archivoLower.replace(/\.(gif|obj)$/i, '');
       if (archivoLower && preciosUsdMap.has(archivoLower)) return preciosUsdMap.get(archivoLower);
       if (baseLower && preciosUsdMap.has(baseLower)) return preciosUsdMap.get(baseLower);
-      if (item.cargado) return item.tipo === 'gif' ? defaultUsdGif : defaultUsdObj;
-      return fallbackUsd;
+      return tipo === 'gif' ? defaultUsdGif : defaultUsdObj;
     }
+
+    let catalogo = [];
+    let filtroActual = 'todos';
+    let itemActivo = null;
+    let rotX = 0.45, rotY = -0.6, panX = 0, panY = 0, zoom = 1;
 
     function recalcularPreciosCup() {
       catalogo.forEach((item) => {
+        item.precioUsd = resolverUsd(item.archivo, item.tipo);
         item.precioTexto = formatearCup(item.precioUsd);
       });
       if (itemActivo) {
@@ -337,26 +347,6 @@
       }
       renderGrid();
     }
-
-    function crearCatalogoBase() {
-      return [
-        ...Array.from({ length: 10 }, (_, i) => {
-          const n = String(i + 1).padStart(2, '0');
-          const usd = 12 + i * 2.5;
-          return { id: `gif-${n}`, nombre: `Figura GIF ${n}`, precioUsd: usd, precioTexto: formatearCup(usd), tipo: 'gif', archivo: 'Sin cargar', src: '', cargado: false, mesh: null };
-        }),
-        ...Array.from({ length: 10 }, (_, i) => {
-          const n = String(i + 1).padStart(2, '0');
-          const usd = 18 + i * 3;
-          return { id: `obj-${n}`, nombre: `Figura 3D ${n}`, precioUsd: usd, precioTexto: formatearCup(usd), tipo: 'obj', archivo: 'Sin cargar', src: '', cargado: false, mesh: null };
-        })
-      ];
-    }
-
-    let catalogo = crearCatalogoBase();
-    let filtroActual = 'todos';
-    let itemActivo = null;
-    let rotX = 0.45, rotY = -0.6, panX = 0, panY = 0, zoom = 1;
 
     const gridEl = document.getElementById('grid');
     const modalEl = document.getElementById('modal-visor');
@@ -431,6 +421,17 @@
     function renderGrid() {
       gridEl.innerHTML = '';
       const lista = catalogo.filter(it => filtroActual === 'todos' || it.tipo === filtroActual);
+
+      if (!lista.length) {
+        const empty = document.createElement('div');
+        empty.className = 'empty-state';
+        empty.textContent = filtroActual === 'todos'
+          ? 'No hay figuras registradas en manifest.json.'
+          : `No hay figuras ${filtroActual.toUpperCase()} en manifest.json.`;
+        gridEl.appendChild(empty);
+        return;
+      }
+
       for (const item of lista) {
         const card = document.createElement('article');
         card.className = 'card';
@@ -441,22 +442,18 @@
         badge.textContent = item.tipo.toUpperCase();
         box.appendChild(badge);
         if (item.tipo === 'gif') {
-          if (item.src) {
-            const img = document.createElement('img');
-            img.src = item.src; img.alt = item.nombre;
-            box.appendChild(img);
-          } else {
-            const ph = document.createElement('span'); ph.className = 'meta-sub'; ph.textContent = 'Vacío';
-            box.appendChild(ph);
-          }
+          const img = document.createElement('img');
+          img.src = item.src; img.alt = item.nombre;
+          box.appendChild(img);
         } else {
           const c = document.createElement('canvas'); c.width = 220; c.height = 220;
           box.appendChild(c);
-          if (item.mesh) drawMeshOnCanvas(c.getContext('2d'), c.width, c.height, item.mesh, 0.45, -0.6, 0, 0, 1);
-          else {
+          if (item.mesh) {
+            drawMeshOnCanvas(c.getContext('2d'), c.width, c.height, item.mesh, 0.45, -0.6, 0, 0, 1);
+          } else {
             const ctx = c.getContext('2d');
             ctx.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--muted').trim() || '#9aa5b1';
-            ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Vacío', 110, 114);
+            ctx.font = '12px sans-serif'; ctx.textAlign = 'center'; ctx.fillText('Sin malla', 110, 114);
           }
         }
         const title = document.createElement('div'); title.className = 'meta-title'; title.textContent = item.nombre;
@@ -492,9 +489,9 @@
       modalEl.classList.add('abierto');
       if (item.tipo === 'gif') {
         modalCanvas.style.display = 'none';
-        modalGif.style.display = item.src ? 'block' : 'none';
-        if (item.src) modalGif.src = item.src;
-        document.getElementById('v-estado').textContent = item.src ? '1 dedo: mover · 2 dedos: zoom' : 'Sin imagen cargada aún.';
+        modalGif.style.display = 'block';
+        modalGif.src = item.src;
+        document.getElementById('v-estado').textContent = '1 dedo: mover · 2 dedos: zoom';
       } else {
         modalGif.style.display = 'none';
         modalCanvas.style.display = 'block';
@@ -538,46 +535,69 @@
       try {
         const res = await fetch('./manifest.json', { cache: 'no-store' });
         if (!res.ok) {
-          recalcularPreciosCup();
-          estadoCarga.textContent = 'Catálogo listo.';
+          catalogo = [];
+          actualizarContadores();
+          renderGrid();
+          estadoCarga.textContent = 'Sin manifest.json.';
           return;
         }
         const data = await res.json();
-        const gifs = Array.isArray(data.gif) ? data.gif : [];
-        const objs = Array.isArray(data.obj) ? data.obj : [];
+        const gifs = Array.isArray(data.gif) ? data.gif.filter(Boolean) : [];
+        const objs = Array.isArray(data.obj) ? data.obj.filter(Boolean) : [];
+        const nuevos = [];
 
         gifs.forEach((archivo, i) => {
           const src = `${RUTA_GIF}${archivo}`;
           const nombre = archivo.replace(/\.gif$/i, '');
-          const usd = resolverUsd({ archivo, tipo: 'gif', cargado: true }, defaultUsdGif);
-          const hueco = catalogo.find(x => x.tipo === 'gif' && !x.cargado);
-          const obj = { archivo, nombre, precioUsd: usd, precioTexto: formatearCup(usd), src, cargado: true };
-          if (hueco) Object.assign(hueco, obj);
-          else catalogo.push({ id: `gh-gif-${i}-${archivo}`, tipo: 'gif', mesh: null, ...obj });
+          const usd = resolverUsd(archivo, 'gif');
+          nuevos.push({
+            id: `gh-gif-${i}-${archivo}`,
+            tipo: 'gif',
+            archivo,
+            nombre,
+            src,
+            mesh: null,
+            precioUsd: usd,
+            precioTexto: formatearCup(usd)
+          });
         });
 
         let objsCargados = 0;
         for (let i = 0; i < objs.length; i++) {
           const archivo = objs[i];
           const url = `${RUTA_OBJ}${archivo}`;
-          const r = await fetch(url);
-          if (!r.ok) continue;
-          const mesh = parseOBJ(await r.text());
           const nombre = archivo.replace(/\.obj$/i, '');
-          const usd = resolverUsd({ archivo, tipo: 'obj', cargado: true }, defaultUsdObj);
-          const hueco = catalogo.find(x => x.tipo === 'obj' && !x.cargado);
-          const obj = { archivo, nombre, precioUsd: usd, precioTexto: formatearCup(usd), src: url, cargado: true, mesh };
-          if (hueco) Object.assign(hueco, obj);
-          else catalogo.push({ id: `gh-obj-${i}-${archivo}`, tipo: 'obj', ...obj });
-          objsCargados++;
+          const usd = resolverUsd(archivo, 'obj');
+          let mesh = null;
+          try {
+            const r = await fetch(url);
+            if (r.ok) {
+              mesh = parseOBJ(await r.text());
+              if (mesh) objsCargados++;
+            }
+          } catch (_) {}
+
+          nuevos.push({
+            id: `gh-obj-${i}-${archivo}`,
+            tipo: 'obj',
+            archivo,
+            nombre,
+            src: url,
+            mesh,
+            precioUsd: usd,
+            precioTexto: formatearCup(usd)
+          });
         }
 
-        recalcularPreciosCup();
+        catalogo = nuevos;
         actualizarContadores();
+        renderGrid();
         estadoCarga.textContent = `✓ ${gifs.length} GIF · ${objsCargados} OBJ (${totalPrecios ? 'precios sincronizados' : 'base'})`;
       } catch (_) {
-        recalcularPreciosCup();
-        estadoCarga.textContent = 'Catálogo listo.';
+        catalogo = [];
+        actualizarContadores();
+        renderGrid();
+        estadoCarga.textContent = 'Error leyendo manifest.json.';
       }
     }
 
