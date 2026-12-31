@@ -143,6 +143,17 @@
       align-items: center; justify-content: space-between;
     }
     .brand { font-size: 16px; font-weight: 800; color: var(--neon); }
+    .header-meta {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    }
+    .sms-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--neon-dim); color: var(--neon);
+      border: 1px solid var(--neon); border-radius: 999px;
+      padding: 4px 11px; font-size: 12px; font-weight: 800;
+      text-decoration: none; white-space: nowrap;
+    }
+    .sms-link:hover { background: var(--panel); }
     .version-tag { font-size: 11px; font-weight: 700; color: var(--muted); }
 
     .toolbar {
@@ -290,7 +301,10 @@
   <header>
     <div class="header-top">
       <div class="brand">TIENDA DE FIGURAS IMPRESAS EN 3D</div>
-      <div class="version-tag">Creado por LaidelJ · v3.4</div>
+      <div class="header-meta">
+        <a class="sms-link" href="sms:+5354935185?body=Hola%20LaidelJ%2C%20me%20interesa%20una%20figura%203D." aria-label="Enviar SMS a +53 54935185">📞 +53 54935185</a>
+        <div class="version-tag">Creado por LaidelJ · v3.4</div>
+      </div>
     </div>
     <div class="toolbar">
       <button class="btn btn-reset" id="btn-reset-menu" title="Volver al menú principal" aria-label="Volver al menú principal">↺</button>
@@ -567,7 +581,6 @@
       renderGrid();
     }
 
-    // Permite borrar hasta vacío o 0 sin interferir con lo que estás escribiendo
     usdHoyInputEl.addEventListener('input', () => {
       const raw = usdHoyInputEl.value.trim();
       if (raw === '') {
@@ -609,7 +622,6 @@
       }
     });
 
-    // Flechita de reset al menú principal
     document.getElementById('btn-reset-menu').addEventListener('click', () => {
       modalEl.classList.remove('abierto');
       itemActivo = null;
