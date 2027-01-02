@@ -167,7 +167,8 @@
       gap: 6px;
       align-items: stretch;
       width: 100%;
-      overflow: hidden;
+      overflow-x: auto;
+      overflow-y: visible;
     }
     select, .btn, .usd-box {
       display: inline-flex;
@@ -186,6 +187,119 @@
       font-weight: 700;
       cursor: pointer;
       outline: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .taxi-wrap {
+      position: relative;
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: stretch;
+      z-index: 45;
+      overflow: visible;
+    }
+    .btn-taxi {
+      flex: 0 0 auto;
+      min-width: 78px;
+      padding: 6px 8px;
+      gap: 6px;
+      position: relative;
+      overflow: visible;
+    }
+    .taxi-switch {
+      width: 28px;
+      height: 16px;
+      border-radius: 999px;
+      background: var(--border);
+      position: relative;
+      flex-shrink: 0;
+      transition: background 0.16s ease;
+    }
+    .taxi-switch::after {
+      content: "";
+      position: absolute;
+      top: 2px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ffffff;
+      transition: transform 0.16s ease;
+    }
+    .btn-taxi.activo .taxi-switch {
+      background: var(--neon);
+    }
+    .btn-taxi.activo .taxi-switch::after {
+      transform: translateX(12px);
+    }
+    .taxi-panel {
+      display: none;
+      position: fixed;
+      top: var(--taxi-top, 118px);
+      left: var(--taxi-left, 12px);
+      width: min(290px, calc(100vw - 24px));
+      max-height: 65vh;
+      overflow-y: auto;
+      background: var(--card);
+      border: 2px solid var(--neon);
+      border-radius: 10px;
+      padding: 8px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+      z-index: 500;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .taxi-panel.abierto {
+      display: flex;
+    }
+    .taxi-panel-title {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--neon);
+      padding: 2px 6px 6px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .taxi-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+    .taxi-item:hover {
+      border-color: var(--neon);
+    }
+    .taxi-item.seleccionado {
+      background: var(--neon-dim);
+      border-color: var(--neon);
+      color: var(--neon);
+    }
+    .taxi-item-usd {
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    .meta-envio {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--neon);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 7px;
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -592,6 +706,12 @@
       <button class="btn activo" data-filtro="catalogo" id="btn-catalogo">Catálogo (0)</button>
       <button class="btn btn-3d-red" data-filtro="obj" id="btn-obj">3D (0)</button>
       <button class="btn" id="btn-toggle-grid" type="button" title="Cambiar entre cuadrícula 2x2 y 3x3" aria-label="Cambiar entre cuadrícula 2x2 y 3x3">2×2</button>
+      <div class="taxi-wrap">
+        <button class="btn btn-taxi" id="btn-taxi" type="button" aria-expanded="false" aria-label="Envío por taxi">
+          <span>🚕</span>
+          <span class="taxi-switch" aria-hidden="true"></span>
+        </button>
+      </div>
       <div class="usd-box" title="Borra o escribe el valor del dólar de hoy (si queda vacío o 0, usa precios.txt)">
         <label for="usdHoyInput">USD hoy</label>
         <input id="usdHoyInput" type="number" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="USD hoy">
@@ -622,6 +742,13 @@
     <div id="grid" class="grid-3x3"></div>
   </main>
 
+  <div class="taxi-panel" id="taxi-panel" role="region" aria-label="Lugares de envío por taxi">
+    <div class="taxi-panel-title">
+      <span>🚕 Envío por lugar (USD)</span>
+      <span id="taxi-estado-txt">OFF</span>
+    </div>
+    <div id="taxi-lista"></div>
+  </div>
   <div id="toast-share" role="status" aria-live="polite"></div>
 
   <div id="modal-compartir" role="dialog" aria-modal="true" aria-labelledby="share-titulo">
@@ -900,6 +1027,22 @@
     let defaultUsdImg = 15;
     let defaultUsdObj = 25;
 
+    const DEFAULT_TAXI_LUGARES = [
+      { id: 1, nombre: 'Agramonte', usd: 1 },
+      { id: 2, nombre: 'Recidencial', usd: 0.5 },
+      { id: 3, nombre: 'Centro', usd: 1.5 },
+      { id: 4, nombre: 'Parque', usd: 1.5 },
+      { id: 5, nombre: 'Terminal', usd: 2 },
+      { id: 6, nombre: 'Hospital', usd: 2 },
+      { id: 7, nombre: 'Miramar', usd: 2.5 },
+      { id: 8, nombre: 'Playa', usd: 3 },
+      { id: 9, nombre: 'Universidad', usd: 2.5 },
+      { id: 10, nombre: 'Aeropuerto', usd: 4 }
+    ];
+    let taxiLugares = DEFAULT_TAXI_LUGARES.map(x => ({ ...x }));
+    let taxiActivo = false;
+    let taxiLugarId = 1;
+
     function parseNumero(raw) {
       const n = parseFloat(String(raw || '').replace(/[^0-9.,-]/g, '').replace(',', '.'));
       return Number.isFinite(n) ? n : 0;
@@ -934,6 +1077,17 @@
           defaultUsdImg = num;
         } else if (clave === 'default_obj') {
           defaultUsdObj = num;
+        } else if (/^taxi[_\s-]?(\d+|\d+\.)/.test(clave) || /^lugar[_\s-]?(\d+)/.test(clave)) {
+          const m = clave.match(/(\d+)/);
+          const idx = m ? parseInt(m[1], 10) : 0;
+          const partesNombre = claveRaw.replace(/^(taxi|lugar)[_\s-]*\d+[._\s-]*/i, '').trim();
+          if (idx >= 1 && idx <= 10) {
+            const target = taxiLugares.find(t => t.id === idx);
+            if (target) {
+              if (partesNombre) target.nombre = partesNombre;
+              target.usd = num;
+            }
+          }
         } else {
           preciosUsdMap.set(clave, num);
           count++;
@@ -967,6 +1121,105 @@
     let itemCompra = null;
     let rotX = 0.45, rotY = -0.6, panX = 0, panY = 0, zoom = 1;
 
+    const btnTaxiEl = document.getElementById('btn-taxi');
+    const taxiPanelEl = document.getElementById('taxi-panel');
+    const taxiListaEl = document.getElementById('taxi-lista');
+    const taxiEstadoTxtEl = document.getElementById('taxi-estado-txt');
+
+    function getTaxiLugarActual() {
+      return taxiLugares.find(t => t.id === taxiLugarId) || taxiLugares[0];
+    }
+
+    function getEnvioCup() {
+      if (!taxiActivo) return 0;
+      const lugar = getTaxiLugarActual();
+      return Math.max(0, Number(lugar ? lugar.usd : 0) * dolarHoy);
+    }
+
+    function formatearEnvioTexto() {
+      if (!taxiActivo) return '';
+      const lugar = getTaxiLugarActual();
+      const envioCup = REDONDEAR_CUP ? Math.round(getEnvioCup()) : Number(getEnvioCup().toFixed(2));
+      return `+ envío ${lugar.nombre}: ${envioCup} ${MONEDA_CUP}`;
+    }
+
+    function renderTaxiLista() {
+      if (!taxiListaEl) return;
+      taxiListaEl.innerHTML = '';
+      taxiLugares.slice(0, 10).forEach((lugar) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'taxi-item' + (lugar.id === taxiLugarId ? ' seleccionado' : '');
+        const cup = REDONDEAR_CUP ? Math.round(lugar.usd * dolarHoy) : Number((lugar.usd * dolarHoy).toFixed(2));
+        b.innerHTML = `<span>${lugar.id}. ${lugar.nombre}</span><span class="taxi-item-usd">+${lugar.usd} USD (${cup} ${MONEDA_CUP})</span>`;
+        b.addEventListener('click', (e) => {
+          e.stopPropagation();
+          taxiLugarId = lugar.id;
+          taxiActivo = true;
+          actualizarTaxiUI();
+          renderGrid();
+          if (itemActivo) {
+            document.getElementById('v-precio').textContent = formatearPrecioConEnvio(itemActivo);
+          }
+        });
+        taxiListaEl.appendChild(b);
+      });
+    }
+
+    function posicionarTaxiPanel() {
+      if (!btnTaxiEl || !taxiPanelEl) return;
+      const rect = btnTaxiEl.getBoundingClientRect();
+      const panelW = Math.min(290, window.innerWidth - 24);
+      let left = rect.right + 8;
+      if (left + panelW > window.innerWidth - 12) {
+        left = Math.max(12, rect.left - panelW - 8);
+      }
+      if (window.innerWidth <= 560) {
+        left = Math.max(12, Math.min(window.innerWidth - panelW - 12, rect.left));
+      }
+      const top = Math.min(window.innerHeight - 160, Math.max(12, rect.top));
+      taxiPanelEl.style.setProperty('--taxi-left', `${Math.round(left)}px`);
+      taxiPanelEl.style.setProperty('--taxi-top', `${Math.round(top)}px`);
+    }
+
+    function actualizarTaxiUI() {
+      if (btnTaxiEl) btnTaxiEl.classList.toggle('activo', taxiActivo);
+      if (taxiEstadoTxtEl) taxiEstadoTxtEl.textContent = taxiActivo ? 'ON' : 'OFF';
+      renderTaxiLista();
+    }
+
+    function formatearPrecioConEnvio(item) {
+      const base = Number(item.precioUsd || 0) * dolarHoy;
+      const total = base + getEnvioCup();
+      const totalFmt = REDONDEAR_CUP ? Math.round(total) : Number(total.toFixed(2));
+      if (!taxiActivo) return `${totalFmt} ${MONEDA_CUP}`;
+      const lugar = getTaxiLugarActual();
+      const envioFmt = REDONDEAR_CUP ? Math.round(getEnvioCup()) : Number(getEnvioCup().toFixed(2));
+      return `${totalFmt} ${MONEDA_CUP} (+ envío ${lugar.nombre} ${envioFmt} ${MONEDA_CUP})`;
+    }
+
+    if (btnTaxiEl && taxiPanelEl) {
+      btnTaxiEl.addEventListener('click', (e) => {
+        e.stopPropagation();
+        taxiActivo = !taxiActivo;
+        actualizarTaxiUI();
+        posicionarTaxiPanel();
+        taxiPanelEl.classList.toggle('abierto', taxiActivo);
+        renderGrid();
+        if (itemActivo) {
+          document.getElementById('v-precio').textContent = formatearPrecioConEnvio(itemActivo);
+        }
+      });
+      document.addEventListener('click', (e) => {
+        if (!taxiPanelEl.contains(e.target) && !btnTaxiEl.contains(e.target)) {
+          taxiPanelEl.classList.remove('abierto');
+        }
+      });
+      window.addEventListener('resize', () => {
+        if (taxiPanelEl.classList.contains('abierto')) posicionarTaxiPanel();
+      });
+    }
+
     function recalcularPreciosSolo() {
       catalogo.forEach((item) => {
         item.precioUsd = resolverUsd(item.archivo, item.tipo);
@@ -976,9 +1229,10 @@
         const actualizado = catalogo.find(x => x.id === itemActivo.id);
         if (actualizado) {
           itemActivo = actualizado;
-          document.getElementById('v-precio').textContent = itemActivo.precioTexto;
+          document.getElementById('v-precio').textContent = formatearPrecioConEnvio(itemActivo);
         }
       }
+      actualizarTaxiUI();
       renderGrid();
     }
 
@@ -1040,7 +1294,14 @@
     function abrirModalCompra(item) {
       itemCompra = item;
       compraErrorEl.textContent = '';
-      compraDetalleEl.textContent = `Pieza #${item.numero} · ${item.nombre} (${item.precioTexto})`;
+      if (taxiActivo) {
+        const lugar = getTaxiLugarActual();
+        const envioFmt = REDONDEAR_CUP ? Math.round(getEnvioCup()) : Number(getEnvioCup().toFixed(2));
+        const totalFmt = REDONDEAR_CUP ? Math.round(Number(item.precioUsd || 0) * dolarHoy + getEnvioCup()) : Number((Number(item.precioUsd || 0) * dolarHoy + getEnvioCup()).toFixed(2));
+        compraDetalleEl.textContent = `Pieza #${item.numero} · ${item.nombre} (${item.precioTexto} + envío ${lugar.nombre} ${envioFmt} ${MONEDA_CUP} = ${totalFmt} ${MONEDA_CUP})`;
+      } else {
+        compraDetalleEl.textContent = `Pieza #${item.numero} · ${item.nombre} (${item.precioTexto})`;
+      }
       modalCompraEl.classList.add('abierto');
       contactoCompradorEl.focus();
     }
@@ -1061,7 +1322,13 @@
         contactoCompradorEl.focus();
         return;
       }
-      const textoSms = `Hola, quiero comprar la pieza #${itemCompra.numero} (${itemCompra.nombre} - ${itemCompra.precioTexto}). Mi contacto: ${contacto}`;
+      let extraEnvio = '';
+      if (taxiActivo) {
+        const lugar = getTaxiLugarActual();
+        const envioFmt = REDONDEAR_CUP ? Math.round(getEnvioCup()) : Number(getEnvioCup().toFixed(2));
+        extraEnvio = ` + envío Taxi a ${lugar.nombre} (${envioFmt} ${MONEDA_CUP})`;
+      }
+      const textoSms = `Hola, quiero comprar la pieza #${itemCompra.numero} (${itemCompra.nombre} - ${itemCompra.precioTexto}${extraEnvio}). Mi contacto: ${contacto}`;
       const smsUrl = `sms:${TELEFONO_TIENDA_SMS}?body=${encodeURIComponent(textoSms)}`;
       cerrarModalCompra();
       window.location.href = smsUrl;
@@ -1204,7 +1471,14 @@
           abrirModalCompra(item);
         });
 
-        card.append(topRow, box, title, sub, btnComprar);
+        if (taxiActivo) {
+          const envioRow = document.createElement('div');
+          envioRow.className = 'meta-envio';
+          envioRow.textContent = formatearEnvioTexto();
+          card.append(topRow, box, title, sub, envioRow, btnComprar);
+        } else {
+          card.append(topRow, box, title, sub, btnComprar);
+        }
         card.addEventListener('click', () => abrirVisor(item));
         gridEl.appendChild(card);
       }
@@ -1230,7 +1504,7 @@
     function abrirVisor(item) {
       itemActivo = item; rotX = 0.45; rotY = -0.6; panX = 0; panY = 0; zoom = 1;
       document.getElementById('v-titulo').textContent = `#${item.numero} · ${item.nombre} (${item.archivo})`;
-      document.getElementById('v-precio').textContent = item.precioTexto;
+      document.getElementById('v-precio').textContent = formatearPrecioConEnvio(item);
       modalEl.classList.add('abierto');
       if (item.tipo === 'gif' || item.tipo === 'img') {
         modalCanvas.style.display = 'none';
@@ -1284,7 +1558,8 @@
         const res = await fetch('./manifest.json', { cache: 'no-store' });
         if (!res.ok) {
           catalogo = [];
-          actualizarContadores();
+          actualizarTaxiUI();
+    actualizarContadores();
           renderGrid();
           
           return;
