@@ -261,13 +261,28 @@
     }
     .usd-box input:focus { border-color: var(--neon); }
     #estado-carga {
-      height: 18px;
-      min-height: 18px;
-      background: #000000;
-      border-radius: 6px;
-      font-size: 0;
-      color: transparent;
-      overflow: hidden;
+      display: flex;
+      align-items: center;
+      width: 100%;
+    }
+    .search-bar-input {
+      width: 100%;
+      min-height: 36px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      font-size: 13px;
+      font-weight: 600;
+      outline: none;
+    }
+    .search-bar-input::placeholder {
+      color: var(--muted);
+      font-weight: 500;
+    }
+    .search-bar-input:focus {
+      border-color: var(--neon);
     }
 
     #toast-share {
@@ -559,7 +574,9 @@
         <option value="sky">Tema: Azul cielo</option>
       </select>
     </div>
-    <div id="estado-carga" aria-hidden="true"></div>
+    <div id="estado-carga">
+      <input id="searchInput" class="search-bar-input" type="search" placeholder="Buscar figura por nombre, archivo o #..." aria-label="Buscar figuras">
+    </div>
   </header>
 
   <main>
@@ -823,6 +840,13 @@
     } catch (_) {}
 
     const estadoCarga = document.getElementById('estado-carga');
+    const searchInputEl = document.getElementById('searchInput');
+    if (searchInputEl) {
+      searchInputEl.addEventListener('input', () => {
+        busquedaActual = searchInputEl.value.trim().toLowerCase();
+        renderGrid();
+      });
+    }
 
     const preciosUsdMap = new Map();
     let defaultUsdGif = 15;
@@ -891,6 +915,7 @@
 
     let catalogo = [];
     let filtroActual = 'catalogo';
+    let busquedaActual = '';
     let itemActivo = null;
     let itemCompra = null;
     let rotX = 0.45, rotY = -0.6, panX = 0, panY = 0, zoom = 1;
@@ -1060,14 +1085,27 @@
 
     function renderGrid() {
       gridEl.innerHTML = '';
-      const lista = catalogo.filter(it => filtroActual === 'catalogo' || it.tipo === filtroActual);
+      const q = busquedaActual;
+      const lista = catalogo.filter(it => {
+        const coincideTipo = filtroActual === 'catalogo' || it.tipo === filtroActual;
+        if (!coincideTipo) return false;
+        if (!q) return true;
+        return (
+          String(it.nombre || '').toLowerCase().includes(q) ||
+          String(it.archivo || '').toLowerCase().includes(q) ||
+          String(it.numero || '').includes(q) ||
+          ('#' + String(it.numero || '')).includes(q)
+        );
+      });
 
       if (!lista.length) {
         const empty = document.createElement('div');
         empty.className = 'empty-state';
-        empty.textContent = filtroActual === 'catalogo'
-          ? 'No hay figuras registradas en manifest.json.'
-          : 'No hay figuras OBJ registradas en manifest.json.';
+        empty.textContent = q
+          ? `No se encontraron figuras para "${searchInputEl ? searchInputEl.value.trim() : q}".`
+          : (filtroActual === 'catalogo'
+            ? 'No hay figuras registradas en manifest.json.'
+            : 'No hay figuras OBJ registradas en manifest.json.');
         gridEl.appendChild(empty);
         return;
       }
