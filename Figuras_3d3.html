@@ -110,7 +110,12 @@
       overflow: hidden;
       transition: opacity 0.6s ease, visibility 0.6s ease;
     }
-    #intro-screen.ocultar { opacity: 0; visibility: hidden; pointer-events: none; }
+    #intro-screen.ocultar {
+      opacity: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+      display: none !important;
+    }
     #fireworks-canvas {
       position: absolute;
       inset: 0;
@@ -2031,18 +2036,34 @@
     loopFireworks();
 
     const introScreen = document.getElementById('intro-screen');
+    let introCerrado = false;
     function cerrarIntro() {
-      introScreen.classList.add('ocultar');
+      if (introCerrado) return;
+      introCerrado = true;
+      clearTimeout(introTimer);
       clearInterval(burstInterval);
+      const screens = document.querySelectorAll('#intro-screen');
+      screens.forEach((el) => {
+        el.classList.add('ocultar');
+        el.style.opacity = '0';
+        el.style.visibility = 'hidden';
+        el.style.pointerEvents = 'none';
+        el.style.display = 'none';
+      });
       setTimeout(() => cancelAnimationFrame(fwRaf), 700);
     }
     const introTimer = setTimeout(cerrarIntro, 10000);
+    if (introScreen) {
+      const barEl = introScreen.querySelector('.intro-bar > div');
+      if (barEl) {
+        barEl.addEventListener('animationend', cerrarIntro, { once: true });
+      }
+      introScreen.addEventListener('click', () => {
+        playConsoleChime();
+        cerrarIntro();
+      });
+    }
     playConsoleChime();
-    introScreen.addEventListener('click', () => {
-      playConsoleChime();
-      clearTimeout(introTimer);
-      cerrarIntro();
-    });
 
     const themeSelectEl = document.getElementById('themeSelect');
     const usdHoyInputEl = document.getElementById('usdHoyInput');
@@ -2864,10 +2885,12 @@
             if (btnTaxiEl) btnTaxiEl.setAttribute('aria-expanded', 'false');
             return;
           }
+          if (introScreen && !introScreen.classList.contains('ocultar')) {
+            cerrarIntro();
+            return;
+          }
           if (window.history.length > 1) {
             window.history.back();
-          } else if (introScreen && introScreen.classList.contains('ocultar')) {
-            introScreen.classList.remove('ocultar');
           }
         }, 120);
       });
