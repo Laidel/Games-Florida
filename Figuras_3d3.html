@@ -162,9 +162,21 @@
       color: #ff001e;
       text-shadow: 0 0 14px rgba(255, 0, 30, 0.7);
     }
-    .intro-tag { font-size: 12px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--neon); font-weight: 800; }
     .red-3d { color: #ff001e; text-shadow: 0 0 18px rgba(255, 0, 30, 0.65); }
-    .intro-credit { font-size: 14px; font-weight: 700; color: #ffffff; text-shadow: 0 2px 8px rgba(0,0,0,0.85); opacity: 0.95; }
+    .intro-version-top {
+      position: fixed;
+      top: clamp(14px, 2.6vh, 28px);
+      right: clamp(14px, 3vw, 32px);
+      z-index: 5;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--neon);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
     .intro-bottom-block {
       display: flex;
       flex-direction: column;
@@ -172,11 +184,21 @@
       gap: 8px;
       width: 100%;
     }
-    .intro-version { font-size: 12px; font-weight: 700; color: var(--neon); background: var(--panel); border: 1px solid var(--border); padding: 3px 12px; border-radius: 999px; }
     .intro-bar { width: min(260px, 75vw); height: 4px; background: var(--border); border-radius: 999px; overflow: hidden; margin-top: 2px; }
     .intro-bar > div { height: 100%; width: 100%; background: var(--neon); transform-origin: left center; animation: introProgreso 10s linear forwards; }
     @keyframes introProgreso { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-    .intro-skip { font-size: 12px; color: #f1f3f5; text-shadow: 0 1px 6px rgba(0,0,0,0.85); }
+    .intro-credit-bottom-right {
+      position: fixed;
+      bottom: clamp(16px, 3vh, 34px);
+      right: clamp(16px, 3.2vw, 36px);
+      z-index: 5;
+      font-size: clamp(12px, 2.6vw, 16px);
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+      text-transform: uppercase;
+    }
 
     header {
       position: sticky; top: 0; z-index: 30;
@@ -733,20 +755,18 @@
     <img id="intro-gif" src="./Carpeta_Figuras/Gif/portada.gif" alt="Portada" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:1; opacity:0.85;">
     <div style="position:absolute; inset:0; background:rgba(0,0,0,0.35); z-index:1; pointer-events:none;"></div>
     <canvas id="fireworks-canvas" style="z-index:2;"></canvas>
+    <div class="intro-version-top">Versión v3.8</div>
     <div class="intro-content">
       <div class="intro-top-block">
         <div class="intro-oval-badge">
           <h1 class="intro-oval-title">TIENDA DE FIGURAS <span class="red-3d">3D</span> FLORIDA</h1>
         </div>
-        <div class="intro-tag">Catálogo <span class="red-3d">3D</span> &amp; GIF · Games-Florida</div>
-        <div class="intro-credit">Creado por LaidelJ</div>
       </div>
       <div class="intro-bottom-block">
         <div class="intro-bar"><div></div></div>
-        <div class="intro-skip">Se cierra en 10s (o toca para entrar y escuchar brillo)</div>
-        <div class="intro-version">Versión v3.8</div>
       </div>
     </div>
+    <div class="intro-credit-bottom-right">IMPRESION 3D LaidelJ</div>
   </section>
 
   <header>
