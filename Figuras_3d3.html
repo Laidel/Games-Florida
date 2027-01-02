@@ -1157,6 +1157,8 @@
           taxiLugarId = lugar.id;
           taxiActivo = true;
           actualizarTaxiUI();
+          if (taxiPanelEl) taxiPanelEl.classList.remove('abierto');
+          if (btnTaxiEl) btnTaxiEl.setAttribute('aria-expanded', 'false');
           renderGrid();
           if (itemActivo) {
             document.getElementById('v-precio').textContent = formatearPrecioConEnvio(itemActivo);
@@ -1205,6 +1207,7 @@
         actualizarTaxiUI();
         posicionarTaxiPanel();
         taxiPanelEl.classList.toggle('abierto', taxiActivo);
+        btnTaxiEl.setAttribute('aria-expanded', taxiActivo ? 'true' : 'false');
         renderGrid();
         if (itemActivo) {
           document.getElementById('v-precio').textContent = formatearPrecioConEnvio(itemActivo);
