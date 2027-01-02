@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Venta de Figuras- Impresas en 3D · v3.7</title>
+  <title>Venta de Figuras- Impresas en 3D · v3.8</title>
   <meta property="og:title" content="Venta de Figuras- Impresas en 3D">
   <meta property="og:description" content="Catálogo 3D &amp; GIF · Creado por LaidelJ. Mira las figuras, precios en CUP y haz tu pedido por SMS.">
   <meta property="og:type" content="website">
@@ -451,7 +451,7 @@
       <div class="intro-tag">Catálogo 3D &amp; GIF · Games-Florida</div>
       <h1 class="intro-title">Venta de Figuras- Impresas en 3D</h1>
       <div class="intro-credit">Creado por LaidelJ</div>
-      <div class="intro-version">Versión v3.7</div>
+      <div class="intro-version">Versión v3.8</div>
       <div class="intro-bar"><div></div></div>
       <div class="intro-skip">Se cierra en 4s (o toca para entrar y escuchar brillo)</div>
     </div>
@@ -470,7 +470,7 @@
       </div>
       <div class="header-meta">
         <a class="sms-link" href="sms:+5354935185?body=Hola%20LaidelJ%2C%20me%20interesa%20una%20figura%203D." aria-label="Enviar SMS a +53 54935185">📞 +53 54935185</a>
-        <div class="version-tag">Creado por LaidelJ · v3.7</div>
+        <div class="version-tag">Creado por LaidelJ · v3.8</div>
       </div>
     </div>
     <div class="toolbar">
@@ -563,7 +563,8 @@
   </div>
 
   <script>
-    const APP_VERSION = 'v3.7';
+    const APP_VERSION = 'v3.8';
+    const CACHE_NAME = 'figuras-3d-v2';
     const SHARE_TITLE = 'Venta de Figuras- Impresas en 3D';
     const TELEFONO_TIENDA_SMS = '+5354935185';
     const RUTA_GIF = './Carpeta_Figuras/Gif/';
@@ -1156,12 +1157,23 @@
           return;
         }
         const data = await res.json();
-        const gifs = Array.isArray(data.gif) ? data.gif.filter(Boolean) : [];
+        const excluidos = new Set(
+          (Array.isArray(data.excluir) ? data.excluir : [])
+            .filter(Boolean)
+            .map((n) => String(n).trim().toLowerCase())
+        );
+        const limpiarLista = (arr) =>
+          (Array.isArray(arr) ? arr : [])
+            .filter(Boolean)
+            .map((n) => String(n).trim())
+            .filter((n) => !n.startsWith('#') && !excluidos.has(n.toLowerCase()));
+
+        const gifs = limpiarLista(data.gif);
         const imgs = [
-          ...(Array.isArray(data.img) ? data.img.filter(Boolean) : []),
-          ...(Array.isArray(data.png) ? data.png.filter(Boolean) : [])
+          ...limpiarLista(data.img),
+          ...limpiarLista(data.png)
         ];
-        const objs = Array.isArray(data.obj) ? data.obj.filter(Boolean) : [];
+        const objs = limpiarLista(data.obj);
         const nuevos = [];
         let contadorPieza = 1;
 
@@ -1269,6 +1281,64 @@
         renderModal();
       }
     }, { passive: false });
+
+    // Service Worker embebido (Blob URL) en un solo HTML para caché local en HTTPS/HTTP
+    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+      window.addEventListener('load', () => {
+        const swCode = `
+          const CACHE_NAME = '${CACHE_NAME}';
+          self.addEventListener('install', (event) => {
+            event.waitUntil(
+              caches.open(CACHE_NAME).then((cache) => cache.add(self.location.href).catch(() => {}))
+            );
+            self.skipWaiting();
+          });
+          self.addEventListener('activate', (event) => {
+            event.waitUntil(
+              caches.keys().then((keys) =>
+                Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
+              )
+            );
+            self.clients.claim();
+          });
+          self.addEventListener('fetch', (event) => {
+            const req = event.request;
+            if (req.method !== 'GET') return;
+            const url = new URL(req.url);
+            const isDynamic = url.pathname.endsWith('/manifest.json') || url.pathname.endsWith('/precios.txt');
+            if (isDynamic) {
+              event.respondWith(
+                fetch(req)
+                  .then((res) => {
+                    const copy = res.clone();
+                    caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+                    return res;
+                  })
+                  .catch(() => caches.match(req))
+              );
+              return;
+            }
+            event.respondWith(
+              caches.match(req).then((cached) => {
+                if (cached) return cached;
+                return fetch(req).then((res) => {
+                  if (res.ok && url.origin === self.location.origin) {
+                    const copy = res.clone();
+                    caches.open(CACHE_NAME).then((c) => c.put(req, copy));
+                  }
+                  return res;
+                });
+              })
+            );
+          });
+        `;
+        try {
+          const blob = new Blob([swCode], { type: 'application/javascript' });
+          const swUrl = URL.createObjectURL(blob);
+          navigator.serviceWorker.register(swUrl).catch(() => {});
+        } catch (_) {}
+      });
+    }
 
     usdHoyInputEl.value = String(dolarHoy);
     actualizarContadores();
