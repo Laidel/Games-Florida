@@ -1,10 +1,9 @@
 {
   "gif": [
     "Orched.gif",
-    "Jago.jpg",
     "Pato_Lucas.gif",
     "Spinal.gif"
   ],
-  "img": [],
+  "img": ["Jago.jpg"],
   "obj": []
 }
