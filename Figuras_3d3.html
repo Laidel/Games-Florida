@@ -163,37 +163,38 @@
     .toolbar {
       display: flex;
       flex-wrap: nowrap;
-      gap: 10px;
+      gap: 6px;
       align-items: stretch;
       width: 100%;
-      overflow-x: auto;
-      scrollbar-width: none;
+      overflow: hidden;
     }
-    .toolbar::-webkit-scrollbar { display: none; }
     select, .btn, .usd-box {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 7px;
+      gap: 4px;
       flex: 1 1 0;
-      min-width: max-content;
-      min-height: 46px;
+      min-width: 0;
+      min-height: 40px;
       background: var(--card);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 8px;
-      padding: 10px 14px;
-      font-size: 13px;
+      padding: 6px 6px;
+      font-size: 11px;
       font-weight: 700;
       cursor: pointer;
       outline: none;
       white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
     .btn-reset {
       flex: 0 0 auto;
-      min-width: 46px;
-      padding: 10px 12px;
-      font-size: 17px;
+      width: 34px;
+      min-width: 34px;
+      padding: 6px 0;
+      font-size: 15px;
     }
     .btn-share {
       flex: 0 0 auto;
@@ -201,6 +202,11 @@
       background: var(--neon-dim);
       color: var(--neon);
       font-weight: 800;
+      padding: 6px 8px;
+    }
+    .btn-share .printer-icon {
+      width: 14px;
+      height: 14px;
     }
     select:focus, .btn:hover, .usd-box:focus-within {
       border-color: var(--neon);
@@ -212,26 +218,28 @@
       color: var(--neon);
     }
     .usd-box {
+      flex: 0 0 auto;
       cursor: text;
-      padding: 4px 12px;
+      padding: 2px 6px;
       border-color: var(--neon);
       background: var(--neon-dim);
+      overflow: visible;
     }
     .usd-box label {
       color: var(--neon);
-      font-size: 13px;
+      font-size: 10px;
       font-weight: 800;
       cursor: pointer;
     }
     .usd-box input {
-      width: 82px;
-      min-height: 36px;
+      width: 48px;
+      min-height: 30px;
       background: var(--card);
       color: var(--text);
       border: 1px solid var(--border);
       border-radius: 6px;
-      padding: 4px 8px;
-      font-size: 14px;
+      padding: 2px 4px;
+      font-size: 11px;
       font-weight: 800;
       text-align: right;
       outline: none;
@@ -267,10 +275,23 @@
     main { max-width: 1100px; margin: 0 auto; padding: 16px 12px 40px; }
     .grid-3x3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
     .grid-3x3.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    select#themeSelect {
+      flex: 0 0 86px;
+      padding: 6px 4px;
+      font-size: 10px;
+    }
     @media (max-width: 520px) {
+      header { padding: 8px 8px; gap: 6px; }
       .grid-3x3 { gap: 8px; }
-      select, .btn, .usd-box { font-size: 12px; padding: 9px 11px; }
-      .usd-box input { width: 68px; }
+      .toolbar { gap: 4px; }
+      select, .btn { font-size: 10px; padding: 5px 4px; min-height: 36px; border-radius: 6px; }
+      .btn-reset { width: 28px; min-width: 28px; font-size: 13px; }
+      .btn-share { padding: 5px 6px; }
+      .btn-share span { display: none; }
+      .usd-box { padding: 2px 4px; min-height: 36px; }
+      .usd-box label { font-size: 9px; }
+      .usd-box input { width: 38px; min-height: 28px; font-size: 10px; padding: 2px 3px; }
+      select#themeSelect { flex: 0 0 64px; font-size: 9px; padding: 5px 2px; }
     }
     .empty-state {
       grid-column: 1 / -1;
@@ -487,9 +508,9 @@
     </div>
     <div class="toolbar">
       <button class="btn btn-reset" id="btn-reset-menu" title="Volver al menú principal" aria-label="Volver al menú principal">↺</button>
-      <button class="btn activo" data-filtro="catalogo" id="btn-catalogo">Catálogo de figuras (0)</button>
-      <button class="btn" data-filtro="obj" id="btn-obj">Ver figuras (0)</button>
-      <button class="btn" id="btn-toggle-grid" type="button" title="Cambiar entre cuadrícula 2x2 y 3x3" aria-label="Cambiar entre cuadrícula 2x2 y 3x3">Vista: 2×2</button>
+      <button class="btn activo" data-filtro="catalogo" id="btn-catalogo">Catálogo (0)</button>
+      <button class="btn" data-filtro="obj" id="btn-obj">OBJ (0)</button>
+      <button class="btn" id="btn-toggle-grid" type="button" title="Cambiar entre cuadrícula 2x2 y 3x3" aria-label="Cambiar entre cuadrícula 2x2 y 3x3">2×2</button>
       <button class="btn btn-share" id="btn-compartir" type="button" title="Compartir sitio" aria-label="Compartir sitio">
         <svg class="printer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
           <path d="M6 9V2h12v7" />
@@ -1020,8 +1041,8 @@
 
     function actualizarContadores() {
       const objCount = catalogo.filter(x => x.tipo === 'obj').length;
-      document.getElementById('btn-catalogo').textContent = `Catálogo de figuras (${catalogo.length})`;
-      document.getElementById('btn-obj').textContent = `Ver figuras (${objCount})`;
+      document.getElementById('btn-catalogo').textContent = `Catálogo (${catalogo.length})`;
+      document.getElementById('btn-obj').textContent = `OBJ (${objCount})`;
     }
 
     function renderGrid() {
@@ -1365,7 +1386,7 @@
       gridMode = modeName === '3x3' ? '3x3' : '2x2';
       gridEl.classList.toggle('cols-3', gridMode === '3x3');
       if (btnToggleGrid) {
-        btnToggleGrid.textContent = gridMode === '3x3' ? 'Vista: 3×3' : 'Vista: 2×2';
+        btnToggleGrid.textContent = gridMode === '3x3' ? '3×3' : '2×2';
         btnToggleGrid.classList.toggle('activo', gridMode === '3x3');
       }
       if (shouldSave) {
