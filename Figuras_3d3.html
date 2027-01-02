@@ -201,17 +201,35 @@
     }
     .btn-taxi {
       flex: 0 0 auto;
-      min-width: 78px;
-      padding: 6px 8px;
-      gap: 6px;
+      min-width: 108px;
+      padding: 5px 8px;
+      gap: 7px;
       position: relative;
       overflow: visible;
+      background: #ffd400 !important;
+      color: #ffffff !important;
+      border: 2px solid #000000 !important;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      text-shadow:
+        -1px -1px 0 #000000,
+         1px -1px 0 #000000,
+        -1px  1px 0 #000000,
+         1px  1px 0 #000000,
+         0 1px 2px rgba(0, 0, 0, 0.65);
+    }
+    .btn-taxi:hover,
+    .btn-taxi.activo {
+      background: #ffd400 !important;
+      color: #ffffff !important;
+      border-color: #000000 !important;
     }
     .taxi-switch {
-      width: 28px;
-      height: 16px;
+      width: 34px;
+      height: 18px;
       border-radius: 999px;
-      background: var(--border);
+      background: #000000;
+      border: 1.5px solid #000000;
       position: relative;
       flex-shrink: 0;
       transition: background 0.16s ease;
@@ -219,19 +237,22 @@
     .taxi-switch::after {
       content: "";
       position: absolute;
-      top: 2px;
+      top: 1.5px;
       left: 2px;
       width: 12px;
       height: 12px;
       border-radius: 50%;
-      background: #ffffff;
-      transition: transform 0.16s ease;
+      background: #ff2a2a;
+      box-shadow: 0 0 4px rgba(255, 42, 42, 0.7);
+      transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
     }
     .btn-taxi.activo .taxi-switch {
-      background: var(--neon);
+      background: #000000;
     }
     .btn-taxi.activo .taxi-switch::after {
-      transform: translateX(12px);
+      transform: translateX(16px);
+      background: #22e55f;
+      box-shadow: 0 0 5px rgba(34, 229, 95, 0.85);
     }
     .taxi-panel {
       display: none;
@@ -708,7 +729,7 @@
       <button class="btn" id="btn-toggle-grid" type="button" title="Cambiar entre cuadrícula 2x2 y 3x3" aria-label="Cambiar entre cuadrícula 2x2 y 3x3">2×2</button>
       <div class="taxi-wrap">
         <button class="btn btn-taxi" id="btn-taxi" type="button" aria-expanded="false" aria-label="Envío por taxi">
-          <span>🚕</span>
+          <span>TAXI</span>
           <span class="taxi-switch" aria-hidden="true"></span>
         </button>
       </div>
