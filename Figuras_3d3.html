@@ -262,27 +262,56 @@
     .usd-box input:focus { border-color: var(--neon); }
     #estado-carga {
       display: flex;
-      align-items: center;
+      align-items: stretch;
       width: 100%;
+      margin-top: 2px;
+    }
+    .amazon-search {
+      display: flex;
+      align-items: stretch;
+      width: 100%;
+      background: #ffffff;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      min-height: 40px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+    .amazon-search:focus-within {
+      border-color: #ff9900;
+      box-shadow: 0 0 0 2px rgba(255, 153, 0, 0.3);
     }
     .search-bar-input {
-      width: 100%;
-      min-height: 36px;
-      background: var(--card);
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 12px;
-      font-size: 13px;
-      font-weight: 600;
+      flex: 1 1 auto;
+      min-width: 0;
+      border: none;
+      background: #ffffff;
+      color: #111111;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-weight: 500;
       outline: none;
     }
     .search-bar-input::placeholder {
-      color: var(--muted);
-      font-weight: 500;
+      color: #666666;
     }
-    .search-bar-input:focus {
-      border-color: var(--neon);
+    .amazon-search-btn {
+      flex: 0 0 auto;
+      width: 46px;
+      border: none;
+      background: #febd69;
+      color: #111111;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .amazon-search-btn:hover {
+      background: #f3a847;
+    }
+    .amazon-search-btn svg {
+      width: 20px;
+      height: 20px;
     }
 
     #toast-share {
@@ -575,7 +604,15 @@
       </select>
     </div>
     <div id="estado-carga">
-      <input id="searchInput" class="search-bar-input" type="search" placeholder="Buscar figura por nombre, archivo o #..." aria-label="Buscar figuras">
+      <div class="amazon-search" role="search">
+        <input id="searchInput" class="search-bar-input" type="search" placeholder="Buscar figuras 3D..." aria-label="Buscar figuras">
+        <button id="searchBtn" class="amazon-search-btn" type="button" aria-label="Buscar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+      </div>
     </div>
   </header>
 
@@ -641,7 +678,7 @@
 
   <script>
     const APP_VERSION = 'v3.8';
-    const CACHE_NAME = 'figuras-3d-v2';
+    const CACHE_NAME = 'figuras-3d-v3';
     const SHARE_TITLE = 'Venta de Figuras- Impresas en 3D';
     const TELEFONO_TIENDA_SMS = '+5354935185';
     const RUTA_GIF = './Carpeta_Figuras/Gif/';
@@ -841,11 +878,20 @@
 
     const estadoCarga = document.getElementById('estado-carga');
     const searchInputEl = document.getElementById('searchInput');
+    const searchBtnEl = document.getElementById('searchBtn');
+    function ejecutarBusqueda() {
+      if (!searchInputEl) return;
+      busquedaActual = searchInputEl.value.trim().toLowerCase();
+      renderGrid();
+    }
     if (searchInputEl) {
-      searchInputEl.addEventListener('input', () => {
-        busquedaActual = searchInputEl.value.trim().toLowerCase();
-        renderGrid();
+      searchInputEl.addEventListener('input', ejecutarBusqueda);
+      searchInputEl.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') ejecutarBusqueda();
       });
+    }
+    if (searchBtnEl) {
+      searchBtnEl.addEventListener('click', ejecutarBusqueda);
     }
 
     const preciosUsdMap = new Map();
