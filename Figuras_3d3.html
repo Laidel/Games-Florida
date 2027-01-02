@@ -507,7 +507,6 @@
       </div>
     </div>
     <div class="toolbar">
-      <button class="btn btn-reset" id="btn-reset-menu" title="Volver al menú principal" aria-label="Volver al menú principal">↺</button>
       <button class="btn activo" data-filtro="catalogo" id="btn-catalogo">Catálogo (0)</button>
       <button class="btn" data-filtro="obj" id="btn-obj">OBJ (0)</button>
       <button class="btn" id="btn-toggle-grid" type="button" title="Cambiar entre cuadrícula 2x2 y 3x3" aria-label="Cambiar entre cuadrícula 2x2 y 3x3">2×2</button>
@@ -925,20 +924,7 @@
       }
     });
 
-    document.getElementById('btn-reset-menu').addEventListener('click', () => {
-      modalEl.classList.remove('abierto');
-      modalShareEl.classList.remove('abierto');
-      cerrarModalCompra();
-      itemActivo = null;
-      filtroActual = 'catalogo';
-      document.querySelectorAll('[data-filtro]').forEach(b => b.classList.toggle('activo', b.dataset.filtro === 'catalogo'));
-      overrideManualUsd = null;
-      dolarHoy = tasaTxtUsd;
-      usdHoyInputEl.value = String(dolarHoy);
-      try { localStorage.removeItem(USD_OVERRIDE_STORAGE_KEY); } catch (_) {}
-      recalcularPreciosSolo();
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
+
 
     const gridEl = document.getElementById('grid');
     const modalEl = document.getElementById('modal-visor');
