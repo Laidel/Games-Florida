@@ -127,6 +127,7 @@
       gap: 10px;
     }
     .intro-tag { font-size: 12px; letter-spacing: 2.5px; text-transform: uppercase; color: var(--neon); font-weight: 800; }
+    .red-3d { color: #ff1e1e; text-shadow: 0 0 18px rgba(255, 30, 30, 0.55); }
     .intro-title { font-size: clamp(24px, 6vw, 44px); font-weight: 900; line-height: 1.15; color: var(--text); max-width: 720px; text-shadow: 0 2px 20px rgba(0,0,0,0.35); }
     .intro-credit { font-size: 14px; font-weight: 700; color: var(--text); opacity: 0.92; margin-top: 4px; }
     .intro-version { font-size: 12px; font-weight: 700; color: var(--neon); background: var(--panel); border: 1px solid var(--border); padding: 3px 10px; border-radius: 999px; }
@@ -224,6 +225,17 @@
       background: var(--neon-dim);
       color: var(--neon);
     }
+    .btn.btn-3d-red {
+      border-color: #ff1e1e;
+      color: #ff1e1e;
+      background: rgba(255, 30, 30, 0.14);
+      font-weight: 900;
+    }
+    .btn.btn-3d-red.activo {
+      border-color: #ff1e1e;
+      background: #ff1e1e;
+      color: #ffffff;
+    }
     .usd-box {
       flex: 0 0 auto;
       cursor: text;
@@ -252,7 +264,15 @@
       outline: none;
     }
     .usd-box input:focus { border-color: var(--neon); }
-    #estado-carga { font-size: 12px; color: var(--muted); }
+    #estado-carga {
+      height: 18px;
+      min-height: 18px;
+      background: #000000;
+      border-radius: 6px;
+      font-size: 0;
+      color: transparent;
+      overflow: hidden;
+    }
 
     #toast-share {
       position: fixed;
@@ -486,8 +506,8 @@
   <section id="intro-screen" aria-label="Bienvenida">
     <canvas id="fireworks-canvas"></canvas>
     <div class="intro-content">
-      <div class="intro-tag">Catálogo 3D &amp; GIF · Games-Florida</div>
-      <h1 class="intro-title">Venta de Figuras- Impresas en 3D</h1>
+      <div class="intro-tag">Catálogo <span class="red-3d">3D</span> &amp; GIF · Games-Florida</div>
+      <h1 class="intro-title">Venta de Figuras- Impresas en <span class="red-3d">3D</span></h1>
       <div class="intro-credit">Creado por LaidelJ</div>
       <div class="intro-version">Versión v3.8</div>
       <div class="intro-bar"><div></div></div>
@@ -523,7 +543,7 @@
     </div>
     <div class="toolbar">
       <button class="btn activo" data-filtro="catalogo" id="btn-catalogo">Catálogo (0)</button>
-      <button class="btn" data-filtro="obj" id="btn-obj">3D (0)</button>
+      <button class="btn btn-3d-red" data-filtro="obj" id="btn-obj">3D (0)</button>
       <button class="btn" id="btn-toggle-grid" type="button" title="Cambiar entre cuadrícula 2x2 y 3x3" aria-label="Cambiar entre cuadrícula 2x2 y 3x3">2×2</button>
       <div class="usd-box" title="Borra o escribe el valor del dólar de hoy (si queda vacío o 0, usa precios.txt)">
         <label for="usdHoyInput">USD hoy</label>
@@ -538,7 +558,7 @@
         <option value="sky">Tema: Azul cielo</option>
       </select>
     </div>
-    <div id="estado-carga">Cargando catálogo...</div>
+    <div id="estado-carga" aria-hidden="true"></div>
   </header>
 
   <main>
@@ -1180,7 +1200,7 @@
           catalogo = [];
           actualizarContadores();
           renderGrid();
-          estadoCarga.textContent = `Sin manifest.json · ${APP_VERSION}`;
+          estadoCarga.textContent = '';
           return;
         }
         const data = await res.json();
@@ -1272,12 +1292,12 @@
         catalogo = nuevos;
         actualizarContadores();
         renderGrid();
-        estadoCarga.textContent = `✓ ${gifs.length} GIF · ${imgs.length} PNG/IMG · ${objsCargados} OBJ (${totalPrecios ? 'precios sincronizados' : 'base'}) · ${APP_VERSION}`;
+        estadoCarga.textContent = '';
       } catch (_) {
         catalogo = [];
         actualizarContadores();
         renderGrid();
-        estadoCarga.textContent = `Error leyendo manifest.json · ${APP_VERSION}`;
+        estadoCarga.textContent = '';
       }
     }
 
