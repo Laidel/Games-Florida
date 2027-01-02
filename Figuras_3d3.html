@@ -747,9 +747,981 @@
       position: absolute; bottom: 12px; left: 12px; right: 12px; background: var(--panel);
       border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 12px; color: var(--text); text-align: center;
     }
+  
+    /* Botón ATRÁS fijo arriba a la derecha con sonido de hoja pasando */
+    .btn-atras-global {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--neon);
+      background: var(--header-bg);
+      color: var(--neon);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(8px);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .btn-atras-global:hover { background: var(--neon-dim); }
+    .btn-atras-global:active { transform: scale(0.95); }
+    .btn-atras-global svg { width: 15px; height: 15px; flex-shrink: 0; }
+
   </style>
 </head>
 <body>
+
+  <button class="btn-atras-global" id="btn-atras-global" type="button" aria-label="Atrás" title="Atrás">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="19" y1="12" x2="5" y2="12"></line>
+      <polyline points="12 19 5 12 12 5"></polyline>
+    </svg>
+    <span>ATRÁS</span>
+  </button>
+
+
+  <section id="intro-screen" aria-label="Bienvenida">
+    <img id="intro-gif" src="./Carpeta_Figuras/Gif/portada.gif" alt="Portada" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:1; opacity:0.85;">
+    <div style="position:absolute; inset:0; background:rgba(0,0,0,0.35); z-index:1; pointer-events:none;"></div>
+    <canvas id="fireworks-canvas" style="z-index:2;"></canvas>
+    <div class="intro-version-top">Versión v3.8</div>
+    <div class="intro-content">
+      <div class="intro-top-block">
+        <div class="intro-oval-badge">
+          <h1 class="intro-oval-title">TIENDA DE FIGURAS <span class="red-3d">3D</span> FLORIDA</h1>
+        </div>
+      </div>
+      <div class="intro-bottom-block">
+        <div class="intro-bar"><div></div></div>
+      </div>
+    </div>
+    <div class="intro-credit-bottom-right">IMPRESION 3D LaidelJ</div>
+  </section>
+
+  <header>
+    <div class="header-top">
+      <div class="brand">
+        <svg class="printer-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <path d="M6 9V2h12v7" />
+          <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2" />
+          <rect x="6" y="14" width="12" height="8" rx="1" />
+          <circle cx="18" cy="12" r="1" fill="currentColor" />
+        </svg>
+        <span>Venta de Figuras- Impresas en 3D</span>
+      </div>
+      <div class="header-meta">
+        <a class="sms-link" href="sms:+5354935185?body=Hola%20LaidelJ%2C%20me%20interesa%20una%20figura%203D." aria-label="Enviar SMS a +53 54935185">📞 +53 54935185</a>
+        <button class="btn-share-top" id="btn-compartir" type="button" title="Compartir sitio" aria-label="Compartir sitio">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="18" cy="5" r="3" />
+            <circle cx="6" cy="12" r="3" />
+            <circle cx="18" cy="19" r="3" />
+            <line x1="8.59" y1="13.51" x2="15.42" y2="17.49" />
+            <line x1="15.41" y1="6.51" x2="8.59" y2="10.49" />
+          </svg>
+          <span>Compartir</span>
+        </button>
+        <div class="taxi-wrap">
+          <button class="btn btn-taxi" id="btn-taxi" type="button" aria-expanded="false" aria-label="Envío por taxi">
+            <span>TAXI</span>
+            <span class="taxi-switch" aria-hidden="true"></span>
+          </button>
+        </div>
+        <div class="version-tag">Creado por LaidelJ · v3.8</div>
+      </div>
+    </div>
+    <div class="toolbar">
+      <button class="btn activo" data-filtro="catalogo" id="btn-catalogo">Catálogo (0)</button>
+      <button class="btn btn-3d-red" data-filtro="obj" id="btn-obj">3D (0)</button>
+      <button class="btn" id="btn-toggle-grid" type="button" title="Cambiar entre cuadrícula 2x2 y 3x3" aria-label="Cambiar entre cuadrícula 2x2 y 3x3">2×2</button>
+      <div class="usd-box" title="Borra o escribe el valor del dólar de hoy (si queda vacío o 0, usa precios.txt)">
+        <label for="usdHoyInput">USD hoy</label>
+        <input id="usdHoyInput" type="number" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="USD hoy">
+      </div>
+      <select id="themeSelect" aria-label="Selector de tema">
+        <option value="dark">Tema: Oscuro</option>
+        <option value="light">Tema: Normal claro</option>
+        <option value="caramel">Tema: Carmelita claro</option>
+        <option value="map">Tema: Amarillo hoja de mapa</option>
+        <option value="green">Tema: Verde</option>
+        <option value="sky">Tema: Azul cielo</option>
+      </select>
+    </div>
+    <div class="amazon-search-wrap" id="buscador-wrap">
+      <div class="amazon-search" role="search">
+        <input id="searchInput" class="search-bar-input" type="search" placeholder="Buscar figuras 3D..." aria-label="Buscar figuras">
+        <button id="searchBtn" class="amazon-search-btn" type="button" aria-label="Buscar">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <div id="grid" class="grid-3x3"></div>
+  </main>
+
+  <div class="taxi-panel" id="taxi-panel" role="region" aria-label="Lugares de envío por taxi">
+    <div class="taxi-panel-title">
+      <span>🚕 Envío por lugar (USD)</span>
+      <span id="taxi-estado-txt">OFF</span>
+    </div>
+    <div id="taxi-lista"></div>
+  </div>
+  <div id="toast-share" role="status" aria-live="polite"></div>
+
+  <div id="modal-compartir" role="dialog" aria-modal="true" aria-labelledby="share-titulo">
+    <div class="share-box">
+      <h2 id="share-titulo">Compartir sitio</h2>
+      <p class="compra-msg">Venta de Figuras- Impresas en 3D · Creado por LaidelJ</p>
+      <div class="share-grid">
+        <a class="share-btn" id="share-wa" target="_blank" rel="noopener">WhatsApp</a>
+        <a class="share-btn" id="share-fb" target="_blank" rel="noopener">Facebook</a>
+        <a class="share-btn" id="share-tg" target="_blank" rel="noopener">Telegram</a>
+        <button class="share-btn" id="share-copy" type="button">Copiar enlace</button>
+      </div>
+      <button class="btn" id="share-native" type="button" style="display:none;">Más apps (móvil)</button>
+      <button class="btn" id="share-cerrar" type="button">Cerrar</button>
+    </div>
+  </div>
+
+  <div id="modal-compra" role="dialog" aria-modal="true" aria-labelledby="compra-titulo">
+    <div class="compra-box">
+      <h2 id="compra-titulo">Confirmar pedido</h2>
+      <p class="compra-msg">
+        Este mensaje lo recibirá el propietario de la tienda. Coloca tu contacto. ¿Quieres enviar el pedido?
+      </p>
+      <div class="compra-pieza" id="compra-detalle">Pieza #1</div>
+      <label class="compra-label" for="contacto-comprador">Tu contacto (teléfono, WhatsApp o correo)</label>
+      <input class="compra-input" id="contacto-comprador" type="text" placeholder="Ej: +53 5xxxxxxx o tu nombre y teléfono">
+      <div class="compra-error" id="compra-error"></div>
+      <div class="compra-actions">
+        <button class="btn btn-si" id="btn-enviar-pedido" type="button">SÍ</button>
+        <button class="btn" id="btn-cancelar-pedido" type="button">NO</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="modal-visor">
+    <div class="visor-top">
+      <div class="visor-info">
+        <strong id="v-titulo">Modelo</strong>
+        <span id="v-precio">0 CUP</span>
+      </div>
+      <div class="visor-vistas">
+        <button class="btn activo" data-vista="persp">Persp</button>
+        <button class="btn" data-vista="front">Frontal</button>
+        <button class="btn" data-vista="right">Derecha</button>
+        <button class="btn" data-vista="top">Arriba</button>
+        <button class="btn" data-vista="reset">Reset</button>
+        <button class="btn" id="btn-cerrar">Cerrar</button>
+      </div>
+    </div>
+    <div class="visor-stage" id="visor-stage">
+      <canvas id="modal-canvas"></canvas>
+      <img id="modal-gif" alt="Vista previa">
+      <div class="fallback-msg" id="v-estado">1 dedo: rotar/mover · 2 dedos: zoom</div>
+    </div>
+  </div>
+
+<!DOCTYPE html>
+<html lang="es" data-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Venta de Figuras- Impresas en 3D · v3.8</title>
+  <meta property="og:title" content="Venta de Figuras- Impresas en 3D">
+  <meta property="og:description" content="Catálogo 3D &amp; GIF · Creado por LaidelJ. Mira las figuras, precios en CUP y haz tu pedido por SMS.">
+  <meta property="og:type" content="website">
+  <style>
+    :root {
+      --bg: #ffffff;
+      --panel: #f7f9f8;
+      --card: #ffffff;
+      --border: #cfd8d3;
+      --text: #0c0f0e;
+      --muted: #4a5952;
+      --neon: #0a7a28;
+      --neon-dim: rgba(10, 122, 40, 0.14);
+      --header-bg: rgba(255, 255, 255, 0.97);
+      --splash-grad: radial-gradient(circle at center, #eef6f0 0%, #ffffff 78%);
+      --stage-bg: #eef2f0;
+    }
+    html[data-theme="dark"] {
+      --bg: #1a1d21;
+      --panel: #121417;
+      --card: #23272e;
+      --border: #343a44;
+      --text: #f1f3f5;
+      --muted: #9aa5b1;
+      --neon: #ff9900;
+      --neon-dim: rgba(255, 153, 0, 0.16);
+      --header-bg: rgba(18, 20, 23, 0.97);
+      --splash-grad: radial-gradient(circle at center, #282c34 0%, #111316 100%);
+      --stage-bg: #2b2b2b;
+    }
+    html[data-theme="caramel"] {
+      --bg: #fbf4ec;
+      --panel: #f3e6d8;
+      --card: #fffaf4;
+      --border: #d8c2aa;
+      --text: #2c1d12;
+      --muted: #6e523d;
+      --neon: #8c4a18;
+      --neon-dim: rgba(140, 74, 24, 0.14);
+      --header-bg: rgba(251, 244, 236, 0.97);
+      --splash-grad: radial-gradient(circle at center, #f0dec9 0%, #fbf4ec 78%);
+      --stage-bg: #efe3d5;
+    }
+    html[data-theme="map"] {
+      --bg: #f8f0c8;
+      --panel: #efe3a8;
+      --card: #fdf8df;
+      --border: #cfc07c;
+      --text: #2b2410;
+      --muted: #685b2c;
+      --neon: #2d6a3e;
+      --neon-dim: rgba(45, 106, 62, 0.14);
+      --header-bg: rgba(248, 240, 200, 0.97);
+      --splash-grad: radial-gradient(circle at center, #ece09f 0%, #f8f0c8 78%);
+      --stage-bg: #ebe0ad;
+    }
+    html[data-theme="green"] {
+      --bg: #eaf6ee;
+      --panel: #d7ecd9;
+      --card: #f6fcf7;
+      --border: #a7cfb1;
+      --text: #0f2918;
+      --muted: #396346;
+      --neon: #0f7a32;
+      --neon-dim: rgba(15, 122, 50, 0.15);
+      --header-bg: rgba(234, 246, 238, 0.97);
+      --splash-grad: radial-gradient(circle at center, #cde8d5 0%, #eaf6ee 78%);
+      --stage-bg: #d9ece0;
+    }
+    html[data-theme="sky"] {
+      --bg: #eaf5fc;
+      --panel: #d7eaf7;
+      --card: #f7fbff;
+      --border: #a8cbe4;
+      --text: #0e2436;
+      --muted: #3b5d78;
+      --neon: #0b6fa4;
+      --neon-dim: rgba(11, 111, 164, 0.15);
+      --header-bg: rgba(234, 245, 252, 0.97);
+      --splash-grad: radial-gradient(circle at center, #cde5f5 0%, #eaf5fc 78%);
+      --stage-bg: #dcebf5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, sans-serif;
+      min-height: 100vh;
+      transition: background 0.2s ease, color 0.2s ease;
+    }
+
+    #intro-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 999;
+      background: var(--splash-grad);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      overflow: hidden;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    #intro-screen.ocultar { opacity: 0; visibility: hidden; pointer-events: none; }
+    #fireworks-canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .intro-content {
+      position: relative;
+      z-index: 3;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      padding: clamp(24px, 6vh, 64px) 16px clamp(24px, 5vh, 48px);
+      gap: 10px;
+    }
+    .intro-top-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+    }
+    .intro-oval-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(12px, 2.4vh, 20px) clamp(24px, 6vw, 52px);
+      background: #08090c;
+      color: #ffffff;
+      border: 4px solid #0044ff;
+      border-radius: 999px;
+      box-shadow: 0 0 0 2px rgba(0, 68, 255, 0.35), 0 10px 28px rgba(0, 0, 0, 0.65);
+      max-width: min(94vw, 780px);
+      text-align: center;
+    }
+    .intro-oval-title {
+      font-size: clamp(16px, 4.3vw, 38px);
+      font-weight: 900;
+      letter-spacing: 0.6px;
+      line-height: 1.1;
+      color: #ffffff;
+      text-transform: uppercase;
+    }
+    .intro-oval-title .red-3d {
+      color: #ff001e;
+      text-shadow: 0 0 14px rgba(255, 0, 30, 0.7);
+    }
+    .red-3d { color: #ff001e; text-shadow: 0 0 18px rgba(255, 0, 30, 0.65); }
+    .intro-version-top {
+      position: fixed;
+      top: clamp(14px, 2.6vh, 28px);
+      right: clamp(14px, 3vw, 32px);
+      z-index: 5;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--neon);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      padding: 4px 12px;
+      border-radius: 999px;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+    }
+    .intro-bottom-block {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+    .intro-bar { width: min(260px, 75vw); height: 4px; background: var(--border); border-radius: 999px; overflow: hidden; margin-top: 2px; }
+    .intro-bar > div { height: 100%; width: 100%; background: var(--neon); transform-origin: left center; animation: introProgreso 10s linear forwards; }
+    @keyframes introProgreso { from { transform: scaleX(0); } to { transform: scaleX(1); } }
+    .intro-credit-bottom-right {
+      position: fixed;
+      bottom: clamp(16px, 3vh, 34px);
+      right: clamp(16px, 3.2vw, 36px);
+      z-index: 5;
+      font-size: clamp(12px, 2.6vw, 16px);
+      font-weight: 900;
+      letter-spacing: 0.8px;
+      color: #ffffff;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.9);
+      text-transform: uppercase;
+    }
+
+    header {
+      position: sticky; top: 0; z-index: 30;
+      background: var(--header-bg); backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 10px;
+    }
+    .header-top {
+      display: flex; flex-wrap: wrap; gap: 10px;
+      align-items: center; justify-content: space-between;
+    }
+    .brand { display: inline-flex; align-items: center; gap: 8px; font-size: 16px; font-weight: 800; color: var(--neon); }
+    .printer-icon { width: 20px; height: 20px; flex-shrink: 0; }
+    .header-meta {
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center;
+    }
+    .sms-link {
+      display: inline-flex; align-items: center; gap: 6px;
+      background: var(--neon-dim); color: var(--neon);
+      border: 1px solid var(--neon); border-radius: 999px;
+      padding: 4px 11px; font-size: 12px; font-weight: 800;
+      text-decoration: none; white-space: nowrap;
+    }
+    .sms-link:hover { background: var(--panel); }
+    .version-tag { font-size: 11px; font-weight: 700; color: var(--muted); }
+
+    .toolbar {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 6px;
+      align-items: stretch;
+      width: 100%;
+      overflow-x: auto;
+      overflow-y: visible;
+    }
+    select, .btn, .usd-box {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      flex: 1 1 0;
+      min-width: 0;
+      min-height: 44px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      outline: none;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .taxi-wrap {
+      position: relative;
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: stretch;
+      z-index: 45;
+      overflow: visible;
+    }
+    .btn-taxi {
+      flex: 0 0 auto;
+      min-width: 96px;
+      min-height: 30px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      gap: 7px;
+      position: relative;
+      overflow: visible;
+      background: #ffd400 !important;
+      color: #ffffff !important;
+      border: 2px solid #000000 !important;
+      font-weight: 900;
+      letter-spacing: 0.5px;
+      text-shadow:
+        -1px -1px 0 #000000,
+         1px -1px 0 #000000,
+        -1px  1px 0 #000000,
+         1px  1px 0 #000000,
+         0 1px 2px rgba(0, 0, 0, 0.65);
+    }
+    .btn-taxi:hover,
+    .btn-taxi.activo {
+      background: #ffd400 !important;
+      color: #ffffff !important;
+      border-color: #000000 !important;
+    }
+    .taxi-switch {
+      width: 34px;
+      height: 18px;
+      border-radius: 999px;
+      background: #000000;
+      border: 1.5px solid #000000;
+      position: relative;
+      flex-shrink: 0;
+      transition: background 0.16s ease;
+    }
+    .taxi-switch::after {
+      content: "";
+      position: absolute;
+      top: 1.5px;
+      left: 2px;
+      width: 12px;
+      height: 12px;
+      border-radius: 50%;
+      background: #ff2a2a;
+      box-shadow: 0 0 4px rgba(255, 42, 42, 0.7);
+      transition: transform 0.16s ease, background 0.16s ease, box-shadow 0.16s ease;
+    }
+    .btn-taxi.activo .taxi-switch {
+      background: #000000;
+    }
+    .btn-taxi.activo .taxi-switch::after {
+      transform: translateX(16px);
+      background: #22e55f;
+      box-shadow: 0 0 5px rgba(34, 229, 95, 0.85);
+    }
+    .taxi-panel {
+      display: none;
+      position: fixed;
+      top: var(--taxi-top, 118px);
+      left: var(--taxi-left, 12px);
+      width: min(290px, calc(100vw - 24px));
+      max-height: 65vh;
+      overflow-y: auto;
+      background: var(--card);
+      border: 2px solid var(--neon);
+      border-radius: 10px;
+      padding: 8px;
+      box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+      z-index: 500;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .taxi-panel.abierto {
+      display: flex;
+    }
+    .taxi-panel-title {
+      font-size: 11px;
+      font-weight: 900;
+      color: var(--neon);
+      padding: 2px 6px 6px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .taxi-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      padding: 7px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      text-align: left;
+    }
+    .taxi-item:hover {
+      border-color: var(--neon);
+    }
+    .taxi-item.seleccionado {
+      background: var(--neon-dim);
+      border-color: var(--neon);
+      color: var(--neon);
+    }
+    .taxi-item-usd {
+      font-size: 11px;
+      font-weight: 900;
+      white-space: nowrap;
+    }
+    .meta-envio {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--neon);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 3px 7px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .btn-reset {
+      flex: 0 0 auto;
+      width: 34px;
+      min-width: 34px;
+      padding: 6px 0;
+      font-size: 15px;
+    }
+    .btn-share-top {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: #1877f2;
+      color: #ffffff;
+      border: 1px solid #1877f2;
+      border-radius: 999px;
+      padding: 5px 12px;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      white-space: nowrap;
+      box-shadow: 0 2px 8px rgba(24, 119, 242, 0.35);
+      transition: filter 0.12s ease, transform 0.1s ease;
+    }
+    .btn-share-top:hover { filter: brightness(1.08); }
+    .btn-share-top:active { transform: scale(0.97); }
+    .btn-share-top svg { width: 14px; height: 14px; flex-shrink: 0; }
+    select:focus, .btn:hover, .usd-box:focus-within {
+      border-color: var(--neon);
+      background: var(--panel);
+    }
+    .btn.activo {
+      border-color: var(--neon);
+      background: var(--neon-dim);
+      color: var(--neon);
+    }
+    .btn.btn-3d-red {
+      color: #ff1e1e;
+      font-weight: 900;
+    }
+    .btn.btn-3d-red.activo {
+      color: #ff1e1e;
+    }
+    .usd-box {
+      flex: 0 0 auto;
+      cursor: text;
+      padding: 3px 8px;
+      border-color: var(--neon);
+      background: var(--neon-dim);
+      overflow: visible;
+    }
+    .usd-box label {
+      color: var(--neon);
+      font-size: 11px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .usd-box input {
+      width: 58px;
+      min-height: 32px;
+      background: var(--card);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 2px 6px;
+      font-size: 12px;
+      font-weight: 800;
+      text-align: right;
+      outline: none;
+    }
+    .usd-box input:focus { border-color: var(--neon); }
+    .amazon-search-wrap {
+      display: flex !important;
+      align-items: stretch;
+      width: 100%;
+      margin-top: 2px;
+      position: relative;
+      z-index: 5;
+    }
+    .amazon-search {
+      display: flex;
+      align-items: stretch;
+      width: 100%;
+      background: #ffffff;
+      border: 2px solid var(--border);
+      border-radius: 8px;
+      overflow: hidden;
+      min-height: 40px;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12);
+    }
+    .amazon-search:focus-within {
+      border-color: #ff9900;
+      box-shadow: 0 0 0 2px rgba(255, 153, 0, 0.3);
+    }
+    .search-bar-input {
+      flex: 1 1 auto;
+      min-width: 0;
+      border: none;
+      background: #ffffff;
+      color: #111111;
+      padding: 8px 12px;
+      font-size: 14px;
+      font-weight: 500;
+      outline: none;
+    }
+    .search-bar-input::placeholder {
+      color: #666666;
+    }
+    .amazon-search-btn {
+      flex: 0 0 auto;
+      width: 46px;
+      border: none;
+      background: #febd69;
+      color: #111111;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .amazon-search-btn:hover {
+      background: #f3a847;
+    }
+    .amazon-search-btn svg {
+      width: 20px;
+      height: 20px;
+    }
+
+    #toast-share {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(20px);
+      z-index: 400;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--neon);
+      border-radius: 999px;
+      padding: 10px 18px;
+      font-size: 13px;
+      font-weight: 700;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.22s ease, transform 0.22s ease;
+      box-shadow: 0 10px 28px rgba(0, 0, 0, 0.35);
+      max-width: calc(100vw - 24px);
+      text-align: center;
+    }
+    #toast-share.visible {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    main { max-width: 1100px; margin: 0 auto; padding: 16px 12px 40px; }
+    .grid-3x3 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+    .grid-3x3.cols-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    select#themeSelect {
+      flex: 0 0 112px;
+      padding: 6px 6px;
+      font-size: 12px;
+    }
+    @media (max-width: 520px) {
+      header { padding: 8px 8px; gap: 6px; }
+      .btn-share-top { padding: 4px 9px; font-size: 11px; }
+      .grid-3x3 { gap: 8px; }
+      .toolbar { gap: 6px; }
+      select, .btn { font-size: 11px; padding: 7px 6px; min-height: 40px; border-radius: 8px; }
+      .usd-box { padding: 2px 6px; min-height: 40px; }
+      .usd-box label { font-size: 10px; }
+      .usd-box input { width: 46px; min-height: 30px; font-size: 11px; padding: 2px 4px; }
+      select#themeSelect { flex: 0 0 78px; font-size: 10px; padding: 6px 4px; }
+    }
+    .empty-state {
+      grid-column: 1 / -1;
+      background: var(--card); border: 1px dashed var(--border); border-radius: 8px;
+      padding: 28px 16px; text-align: center; color: var(--muted); font-size: 13px;
+    }
+
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+      display: flex; flex-direction: column; gap: 8px; cursor: pointer;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .card:active { transform: scale(0.98); }
+    .card:hover { border-color: var(--neon); }
+
+    .card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .piece-num {
+      font-size: 12px;
+      font-weight: 900;
+      color: var(--text);
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      padding: 2px 8px;
+    }
+    .meta-price {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--neon);
+      background: var(--neon-dim);
+      border: 1px solid var(--neon);
+      border-radius: 999px;
+      padding: 2px 8px;
+      white-space: nowrap;
+    }
+
+    .thumb-box {
+      width: 100%; aspect-ratio: 4 / 5; background: var(--stage-bg); border-radius: 8px;
+      overflow: hidden; display: block; position: relative;
+    }
+    .thumb-box img, .thumb-box canvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      max-width: none;
+      max-height: none;
+      object-fit: cover;
+      transform: scale(1.12);
+      transform-origin: center center;
+      display: block;
+    }
+    .badge {
+      position: absolute; top: 6px; left: 6px; background: var(--panel); border: 1px solid var(--border);
+      color: var(--neon); font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px;
+    }
+    .meta-title { font-size: 13px; font-weight: 700; line-height: 1.25; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .meta-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    .btn-comprar {
+      width: 100%;
+      margin-top: auto;
+      background: var(--neon);
+      color: #101214;
+      border: none;
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 900;
+      cursor: pointer;
+      transition: filter 0.12s ease, transform 0.1s ease;
+    }
+    .btn-comprar:hover { filter: brightness(1.08); }
+    .btn-comprar:active { transform: scale(0.98); }
+    html[data-theme="light"] .btn-comprar {
+      background: #ffffff;
+      color: #000000;
+      border: 1px solid #000000;
+    }
+
+    #modal-compra,
+    #modal-compartir {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 200;
+      background: rgba(0, 0, 0, 0.72);
+      backdrop-filter: blur(4px);
+      align-items: center;
+      justify-content: center;
+      padding: 18px;
+    }
+    #modal-compartir { z-index: 250; }
+    #modal-compra.abierto,
+    #modal-compartir.abierto { display: flex; }
+
+    .compra-box,
+    .share-box {
+      width: min(440px, 100%);
+      background: var(--card);
+      border: 1px solid var(--neon);
+      border-radius: 12px;
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+    .share-box { width: min(380px, 100%); gap: 10px; }
+    .compra-box h2,
+    .share-box h2 { font-size: 16px; color: var(--neon); }
+    .compra-msg { font-size: 13px; line-height: 1.45; color: var(--text); }
+    .compra-pieza {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 12px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .compra-label { font-size: 12px; font-weight: 700; color: var(--muted); }
+    .compra-input {
+      width: 100%;
+      background: var(--panel);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 11px 12px;
+      font-size: 14px;
+      outline: none;
+    }
+    .compra-input:focus { border-color: var(--neon); }
+    .compra-error { font-size: 12px; color: #ff6b6b; min-height: 16px; }
+    .compra-actions { display: flex; gap: 10px; }
+    .compra-actions .btn { flex: 1; min-height: 44px; font-size: 14px; font-weight: 800; }
+    .btn-si {
+      background: var(--neon) !important;
+      color: #101214 !important;
+      border-color: var(--neon) !important;
+    }
+    .share-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    .share-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      min-height: 44px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-size: 13px;
+      font-weight: 800;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .share-btn:hover { border-color: var(--neon); }
+
+    #modal-visor { display: none; position: fixed; inset: 0; z-index: 100; background: var(--bg); flex-direction: column; }
+    #modal-visor.abierto { display: flex; }
+    .visor-top {
+      background: var(--panel); border-bottom: 1px solid var(--border); padding: 10px 12px;
+      display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+    }
+    .visor-info { display: flex; flex-direction: column; gap: 2px; }
+    .visor-info strong { font-size: 14px; }
+    .visor-info span { font-size: 12px; color: var(--neon); }
+    .visor-vistas { display: flex; flex-wrap: wrap; gap: 6px; }
+    .visor-stage {
+      flex: 1; position: relative; background: var(--stage-bg);
+      display: flex; align-items: center; justify-content: center; overflow: hidden; touch-action: none;
+    }
+    #modal-canvas { width: 100%; height: 100%; display: none; }
+    #modal-gif { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; display: none; transform-origin: center center; }
+    .fallback-msg {
+      position: absolute; bottom: 12px; left: 12px; right: 12px; background: var(--panel);
+      border: 1px solid var(--border); border-radius: 6px; padding: 8px 10px; font-size: 12px; color: var(--text); text-align: center;
+    }
+  
+    /* Botón ATRÁS fijo arriba a la derecha con sonido de hoja pasando */
+    .btn-atras-global {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 6px 12px;
+      border-radius: 999px;
+      border: 1.5px solid var(--neon);
+      background: var(--header-bg);
+      color: var(--neon);
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.4px;
+      cursor: pointer;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.35);
+      backdrop-filter: blur(8px);
+      transition: transform 0.12s ease, background 0.15s ease;
+    }
+    .btn-atras-global:hover { background: var(--neon-dim); }
+    .btn-atras-global:active { transform: scale(0.95); }
+    .btn-atras-global svg { width: 15px; height: 15px; flex-shrink: 0; }
+
+  </style>
+</head>
+<body>
+
+  <button class="btn-atras-global" id="btn-atras-global" type="button" aria-label="Atrás" title="Atrás">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <line x1="19" y1="12" x2="5" y2="12"></line>
+      <polyline points="12 19 5 12 12 5"></polyline>
+    </svg>
+    <span>ATRÁS</span>
+  </button>
+
 
   <section id="intro-screen" aria-label="Bienvenida">
     <img id="intro-gif" src="./Carpeta_Figuras/Gif/portada.gif" alt="Portada" style="position:absolute; inset:0; width:100%; height:100%; object-fit:cover; z-index:1; opacity:0.85;">
@@ -1823,6 +2795,84 @@
     actualizarContadores();
     renderGrid();
     cargarDesdeManifest();
+  
+    // Sonido sintético de hoja de papel pasando (Web Audio API)
+    function playPageTurnSound() {
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = audioCtx || new Ctx();
+        audioCtx = ctx;
+        if (ctx.state === 'suspended') ctx.resume();
+
+        const duration = 0.22;
+        const sampleRate = ctx.sampleRate;
+        const frameCount = Math.floor(sampleRate * duration);
+        const buffer = ctx.createBuffer(1, frameCount, sampleRate);
+        const data = buffer.getChannelData(0);
+
+        for (let i = 0; i < frameCount; i++) {
+          const t = i / frameCount;
+          const env = Math.sin(Math.PI * t) * Math.pow(1 - t * 0.4, 1.5);
+          data[i] = (Math.random() * 2 - 1) * env * 0.55;
+        }
+
+        const noise = ctx.createBufferSource();
+        noise.buffer = buffer;
+
+        const filter = ctx.createBiquadFilter();
+        filter.type = 'bandpass';
+        const now = ctx.currentTime;
+        filter.frequency.setValueAtTime(1100, now);
+        filter.frequency.exponentialRampToValueAtTime(3400, now + duration * 0.65);
+        filter.frequency.exponentialRampToValueAtTime(900, now + duration);
+        filter.Q.value = 1.4;
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.exponentialRampToValueAtTime(0.45, now + 0.03);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        noise.connect(filter);
+        filter.connect(gain);
+        gain.connect(ctx.destination);
+        noise.start(now);
+        noise.stop(now + duration);
+      } catch (_) {}
+    }
+
+    const btnAtrasGlobal = document.getElementById('btn-atras-global');
+    if (btnAtrasGlobal) {
+      btnAtrasGlobal.addEventListener('click', () => {
+        playPageTurnSound();
+        setTimeout(() => {
+          if (modalEl && modalEl.classList.contains('abierto')) {
+            modalEl.classList.remove('abierto');
+            itemActivo = null;
+            return;
+          }
+          if (modalCompraEl && modalCompraEl.classList.contains('abierto')) {
+            cerrarModalCompra();
+            return;
+          }
+          if (modalShareEl && modalShareEl.classList.contains('abierto')) {
+            modalShareEl.classList.remove('abierto');
+            return;
+          }
+          if (taxiPanelEl && taxiPanelEl.classList.contains('abierto')) {
+            taxiPanelEl.classList.remove('abierto');
+            if (btnTaxiEl) btnTaxiEl.setAttribute('aria-expanded', 'false');
+            return;
+          }
+          if (window.history.length > 1) {
+            window.history.back();
+          } else if (introScreen && introScreen.classList.contains('ocultar')) {
+            introScreen.classList.remove('ocultar');
+          }
+        }, 120);
+      });
+    }
+
   </script>
 </body>
 </html>
