@@ -260,11 +260,13 @@
       outline: none;
     }
     .usd-box input:focus { border-color: var(--neon); }
-    #estado-carga {
-      display: flex;
+    .amazon-search-wrap {
+      display: flex !important;
       align-items: stretch;
       width: 100%;
       margin-top: 2px;
+      position: relative;
+      z-index: 5;
     }
     .amazon-search {
       display: flex;
@@ -603,7 +605,7 @@
         <option value="sky">Tema: Azul cielo</option>
       </select>
     </div>
-    <div id="estado-carga">
+    <div class="amazon-search-wrap" id="buscador-wrap">
       <div class="amazon-search" role="search">
         <input id="searchInput" class="search-bar-input" type="search" placeholder="Buscar figuras 3D..." aria-label="Buscar figuras">
         <button id="searchBtn" class="amazon-search-btn" type="button" aria-label="Buscar">
@@ -876,8 +878,7 @@
       }
     } catch (_) {}
 
-    const estadoCarga = document.getElementById('estado-carga');
-    const searchInputEl = document.getElementById('searchInput');
+        const searchInputEl = document.getElementById('searchInput');
     const searchBtnEl = document.getElementById('searchBtn');
     function ejecutarBusqueda() {
       if (!searchInputEl) return;
@@ -1285,7 +1286,7 @@
           catalogo = [];
           actualizarContadores();
           renderGrid();
-          estadoCarga.textContent = '';
+          
           return;
         }
         const data = await res.json();
@@ -1377,12 +1378,12 @@
         catalogo = nuevos;
         actualizarContadores();
         renderGrid();
-        estadoCarga.textContent = '';
+        
       } catch (_) {
         catalogo = [];
         actualizarContadores();
         renderGrid();
-        estadoCarga.textContent = '';
+        
       }
     }
 
@@ -1414,62 +1415,16 @@
       }
     }, { passive: false });
 
-    // Service Worker embebido (Blob URL) en un solo HTML para caché local en HTTPS/HTTP
-    if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-      window.addEventListener('load', () => {
-        const swCode = `
-          const CACHE_NAME = '${CACHE_NAME}';
-          self.addEventListener('install', (event) => {
-            event.waitUntil(
-              caches.open(CACHE_NAME).then((cache) => cache.add(self.location.href).catch(() => {}))
-            );
-            self.skipWaiting();
-          });
-          self.addEventListener('activate', (event) => {
-            event.waitUntil(
-              caches.keys().then((keys) =>
-                Promise.all(keys.filter((k) => k !== CACHE_NAME).map((k) => caches.delete(k)))
-              )
-            );
-            self.clients.claim();
-          });
-          self.addEventListener('fetch', (event) => {
-            const req = event.request;
-            if (req.method !== 'GET') return;
-            const url = new URL(req.url);
-            const isDynamic = url.pathname.endsWith('/manifest.json') || url.pathname.endsWith('/precios.txt');
-            if (isDynamic) {
-              event.respondWith(
-                fetch(req)
-                  .then((res) => {
-                    const copy = res.clone();
-                    caches.open(CACHE_NAME).then((c) => c.put(req, copy));
-                    return res;
-                  })
-                  .catch(() => caches.match(req))
-              );
-              return;
-            }
-            event.respondWith(
-              caches.match(req).then((cached) => {
-                if (cached) return cached;
-                return fetch(req).then((res) => {
-                  if (res.ok && url.origin === self.location.origin) {
-                    const copy = res.clone();
-                    caches.open(CACHE_NAME).then((c) => c.put(req, copy));
-                  }
-                  return res;
-                });
-              })
-            );
-          });
-        `;
-        try {
-          const blob = new Blob([swCode], { type: 'application/javascript' });
-          const swUrl = URL.createObjectURL(blob);
-          navigator.serviceWorker.register(swUrl).catch(() => {});
-        } catch (_) {}
-      });
+    // Desregistrar Service Workers viejos para evitar que oculten cambios en el buscador
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((reg) => reg.unregister().catch(() => {}));
+      }).catch(() => {});
+    }
+    if ('caches' in window) {
+      caches.keys().then((keys) => {
+        keys.forEach((k) => caches.delete(k).catch(() => {}));
+      }).catch(() => {});
     }
 
     const btnToggleGrid = document.getElementById('btn-toggle-grid');
