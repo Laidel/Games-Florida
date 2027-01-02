@@ -2,6 +2,7 @@ usd = 1000
 Orched.gif = 5
 Jago.jpg = 5
 Jago_Blanco.jpg = 5
+Jago_V2_Azul.jpg = 4
 Pato_Lucas.gif = 3
 Spinal.gif = 4.5
 default_gif = 5
