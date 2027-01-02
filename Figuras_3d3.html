@@ -201,8 +201,10 @@
     }
     .btn-taxi {
       flex: 0 0 auto;
-      min-width: 108px;
-      padding: 5px 8px;
+      min-width: 96px;
+      min-height: 30px;
+      padding: 3px 8px;
+      border-radius: 999px;
       gap: 7px;
       position: relative;
       overflow: visible;
@@ -720,6 +722,12 @@
           </svg>
           <span>Compartir</span>
         </button>
+        <div class="taxi-wrap">
+          <button class="btn btn-taxi" id="btn-taxi" type="button" aria-expanded="false" aria-label="Envío por taxi">
+            <span>TAXI</span>
+            <span class="taxi-switch" aria-hidden="true"></span>
+          </button>
+        </div>
         <div class="version-tag">Creado por LaidelJ · v3.8</div>
       </div>
     </div>
@@ -727,12 +735,6 @@
       <button class="btn activo" data-filtro="catalogo" id="btn-catalogo">Catálogo (0)</button>
       <button class="btn btn-3d-red" data-filtro="obj" id="btn-obj">3D (0)</button>
       <button class="btn" id="btn-toggle-grid" type="button" title="Cambiar entre cuadrícula 2x2 y 3x3" aria-label="Cambiar entre cuadrícula 2x2 y 3x3">2×2</button>
-      <div class="taxi-wrap">
-        <button class="btn btn-taxi" id="btn-taxi" type="button" aria-expanded="false" aria-label="Envío por taxi">
-          <span>TAXI</span>
-          <span class="taxi-switch" aria-hidden="true"></span>
-        </button>
-      </div>
       <div class="usd-box" title="Borra o escribe el valor del dólar de hoy (si queda vacío o 0, usa precios.txt)">
         <label for="usdHoyInput">USD hoy</label>
         <input id="usdHoyInput" type="number" min="0" step="any" inputmode="decimal" placeholder="0" aria-label="USD hoy">
