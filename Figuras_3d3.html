@@ -2811,6 +2811,46 @@
       });
     }
 
+
+    // Guardia definitiva para cerrar #intro-screen y detener su canvas al terminar la barra o al tocar
+    (function instalarGuardiaIntro() {
+      function forzarCierreIntro() {
+        clearTimeout(introTimer);
+        clearInterval(burstInterval);
+        if (fwRaf) {
+          cancelAnimationFrame(fwRaf);
+          fwRaf = null;
+        }
+        document.querySelectorAll('#intro-screen').forEach((sec) => {
+          sec.classList.add('ocultar');
+          sec.style.setProperty('display', 'none', 'important');
+          sec.style.setProperty('opacity', '0', 'important');
+          sec.style.setProperty('visibility', 'hidden', 'important');
+          sec.style.setProperty('pointer-events', 'none', 'important');
+          sec.style.setProperty('z-index', '-1', 'important');
+        });
+        document.querySelectorAll('#fireworks-canvas').forEach((cv) => {
+          try {
+            const ctx = cv.getContext('2d');
+            if (ctx) ctx.clearRect(0, 0, cv.width, cv.height);
+          } catch (_) {}
+          cv.style.setProperty('display', 'none', 'important');
+        });
+      }
+      const origCerrar = typeof cerrarIntro === 'function' ? cerrarIntro : null;
+      window.cerrarIntro = function() {
+        if (origCerrar) {
+          try { origCerrar(); } catch (_) {}
+        }
+        forzarCierreIntro();
+      };
+      const bar = document.querySelector('#intro-screen .intro-bar > div');
+      if (bar) {
+        bar.addEventListener('animationend', () => window.cerrarIntro(), { once: true });
+      }
+      setTimeout(() => window.cerrarIntro(), 10150);
+    })();
+
     applyGridMode(gridMode, false);
     usdHoyInputEl.value = String(dolarHoy);
     actualizarContadores();
