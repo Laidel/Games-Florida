@@ -4,7 +4,8 @@
     "Pato_Lucas.gif",
     "Spinal.gif"
   ],
-  "img": ["Jago.jpg",
+  "img": [
+    #"Jago.jpg",
       "Jago_Blanco.jpg",
   "Jago_V2_Verde.jpg",
     "Jago_V2_Azul.jpg"
