@@ -9,3 +9,23 @@ Spinal.gif = 4.5
 default_gif = 5
 default_img = 6
 default_obj = 10
+
+usd=1000
+default_gif=15
+default_img=15
+default_obj=25
+
+
+
+# 10 lugares de envío por taxi (USD adicionales)
+taxi_1_Agramonte=1
+taxi_2_Recidencial=0.5
+taxi_3_Centro=1.5
+taxi_4_Parque=1.5
+taxi_5_Terminal=2
+taxi_6_Hospital=2
+taxi_7_Miramar=2.5
+taxi_8_Playa=3
+taxi_9_Universidad=2.5
+taxi_10_Aeropuerto=4
+
