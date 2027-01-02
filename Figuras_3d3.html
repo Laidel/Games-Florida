@@ -1786,16 +1786,11 @@
       }
     }, { passive: false });
 
-    // Desregistrar Service Workers viejos para evitar que oculten cambios en el buscador
+    // Registrar Service Worker para cachear media (imágenes/GIFs/OBJ) y mantener manifest.json y precios.txt frescos
     if ('serviceWorker' in navigator) {
-      navigator.serviceWorker.getRegistrations().then((regs) => {
-        regs.forEach((reg) => reg.unregister().catch(() => {}));
-      }).catch(() => {});
-    }
-    if ('caches' in window) {
-      caches.keys().then((keys) => {
-        keys.forEach((k) => caches.delete(k).catch(() => {}));
-      }).catch(() => {});
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
     }
 
     const btnToggleGrid = document.getElementById('btn-toggle-grid');
