@@ -1,5 +1,6 @@
 usd = 1000
 Orched.gif = 5
+Tortuga.jpg = 5
 Jago.jpg = 5
 Jago_Blanco.jpg = 5
 Jago_V2_Verde.jpg = 4
